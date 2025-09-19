@@ -1,50 +1,54 @@
-# Udaan - AI-Powered Sports Analysis App
 
-## Overview
+# Udaan Mobile App Blueprint
 
-Udaan is a mobile application designed to help athletes analyze their performance through AI-powered video analysis. Users can upload videos of their gameplay, receive an AI-generated score, and compare their performance with others on a public leaderboard. The app supports user authentication via email, Google, and anonymous sign-in.
+## 1. Overview
 
-## Features
+Udaan is a mobile-first web app for athletes to record their batting/bowling videos, get instant AI-powered feedback on their technique, and track their performance on a leaderboard. The app is designed to work offline, with data syncing to Firebase when an internet connection is available.
 
-### Implemented:
+## 2. Core Features
 
-*   **User Authentication**:
-    *   Email/Password sign-up and sign-in.
-    *   Google Sign-In.
-    *   Anonymous Sign-In.
-*   **Home Screen/Dashboard**: A central screen for authenticated users.
+*   **User Authentication:** Google Sign-in and Email/Password authentication.
+*   **Offline-First Video Analysis:** Athletes can record videos and get immediate feedback on their performance without an internet connection.
+*   **Cloud Sync:** When online, the app syncs performance data, scores, and video URLs to Firebase.
+*   **Performance Tracking:** Users can view their past performances and track their progress.
+*   **Leaderboard:** A global leaderboard to rank athletes based on their scores for different activities.
+*   **Multi-Sport Support:** The app is designed to be extensible to other sports and exercises.
 
-### Current Plan:
+## 3. Style and Design
 
-1.  **Dashboard UI**: Enhance the home screen to be a functional dashboard with options to analyze videos and view the leaderboard.
-2.  **Video Analysis**:
-    *   Allow users to select videos from their device.
-    *   Upload selected videos to Firebase Storage for record-keeping.
-    *   Integrate a placeholder AI analysis service that returns a score. (This can be replaced with a real TFLite model later).
-3.  **Leaderboard**:
-    *   Store user scores in a Firestore database.
-    *   Create a new screen to display a ranked list of users and their scores.
+*   **Theme:** A modern and clean sports theme with a green and white color palette.
+*   **UI:** A minimalistic and intuitive user interface.
+*   **Gamification:** Progress badges and streaks to motivate users.
 
-## Architecture & Design
+## 4. Implemented Features
 
-*   **State Management**: `provider` for managing theme and user authentication state.
-*   **Backend**: Firebase for authentication, storage, and database.
-*   **UI**: Material Design 3 with a custom theme, including light and dark modes.
-*   **Navigation**: `MaterialPageRoute` for basic navigation.
+This document will be updated as features are implemented.
 
-## Development Plan
+## 5. Current Plan
 
-1.  **Add Dependencies**:
-    *   `image_picker`
-    *   `cloud_firestore`
-    *   `firebase_storage`
-2.  **Create AI Service**:
-    *   `lib/services/ai_analysis_service.dart`: Create a service that simulates video analysis and returns a score.
-3.  **Update UI**:
-    *   `lib/screens/home_screen.dart`: Transform into a dashboard with "Analyze Video" and "Leaderboard" buttons.
-    *   `lib/screens/leaderboard_screen.dart`: New screen to display the leaderboard.
-4.  **Implement Core Logic**:
-    *   Update `AuthService` to handle interactions with Firebase Storage and Firestore.
-    *   Connect the UI to the backend services.
-5.  **Test**:
-    *   Run the app on an emulator to ensure all features are working correctly.
+### Phase 1: Foundational Setup (Current)
+
+*   **Dependencies:** Add necessary packages for camera, local database, and on-device ML.
+*   **UI Scaffolding:** Create the basic UI for the home, profile, and leaderboard screens.
+*   **Firebase Setup:** Ensure Firebase is correctly configured for Authentication, Firestore, and Storage.
+
+### Phase 2: Core Functionality
+
+*   **Camera Integration:** Implement video recording functionality.
+*   **On-Device AI:**
+    *   Integrate a pose detection model (e.g., MoveNet) with TFLite.
+    *   Create a service to analyze video frames and classify cricket actions.
+    *   Provide a score and feedback based on the analysis.
+*   **Local Storage:**
+    *   Set up a local database (using `sqflite`) to store video data and analysis results.
+*   **Firebase Sync:**
+    *   Implement logic to upload videos to Firebase Storage.
+    *   Sync scores and video metadata to Firestore.
+
+### Phase 3: Features and Polish
+
+*   **Authentication:** Implement the complete user authentication flow.
+*   **Leaderboard:** Build the leaderboard UI and fetch data from Firestore.
+*   **Profile:** Create the user profile screen.
+*   **Bonus Modules:** Implement jump height, sprint timer, and push-up/sit-up counters.
+*   **UI/UX Refinements:** Polish the UI, add animations, and implement gamification elements.
