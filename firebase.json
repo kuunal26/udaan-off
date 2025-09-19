@@ -1,0 +1,25 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "udaan-app-91824",
+          "appId": "1:821209284592:android:0aa25988062b134010a735",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "udaan-app-91824",
+          "configurations": {
+            "android": "1:821209284592:android:0aa25988062b134010a735",
+            "web": "1:821209284592:web:0862faa67497b32f10a735"
+          }
+        }
+      }
+    }
+  },
+  "storage": {
+    "rules": "storage.rules"
+  }
+}
