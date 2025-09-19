@@ -1,48 +1,30 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:udaan/screens/video_preview_screen.dart';
-import 'package:video_thumbnail/video_thumbnail.dart';
+import 'package:udaan/screens/pose_analysis_screen.dart';
+import 'package:video_player/video_player.dart';
 
 class VideoGalleryScreen extends StatefulWidget {
   const VideoGalleryScreen({Key? key}) : super(key: key);
 
   @override
-  _VideoGalleryScreenState createState() => _VideoGalleryScreenState();
+  State<VideoGalleryScreen> createState() => _VideoGalleryScreenState();
 }
 
 class _VideoGalleryScreenState extends State<VideoGalleryScreen> {
-  List<String> _videoPaths = [];
+  late Future<List<File>> _videos;
 
   @override
   void initState() {
     super.initState();
-    _loadVideos();
+    _videos = _loadVideos();
   }
 
-  Future<void> _loadVideos() async {
-    // This is a placeholder for where you would get your video files from.
-    // In a real app, you might get this from an API, a database, or a known directory.
-    // For this example, we'll just use a predefined list of asset paths.
-    setState(() {
-      _videoPaths = [
-        'assets/videos/video1.mp4',
-        'assets/videos/video2.mp4',
-        'assets/videos/video3.mp4',
-        'assets/videos/video4.mp4',
-      ];
-    });
-  }
-
-  Future<String?> _generateThumbnail(String videoPath) async {
-    final thumbnail = await VideoThumbnail.thumbnailFile(
-      video: videoPath,
-      thumbnailPath: (await getTemporaryDirectory()).path,
-      imageFormat: ImageFormat.WEBP,
-      maxHeight: 64, // specify the height of the thumbnail, let the width auto-scale
-      quality: 75,
-    );
-    return thumbnail;
+  Future<List<File>> _loadVideos() async {
+    final directory = await getExternalStorageDirectory();
+    final downloadDir = Directory('${directory!.path}/Download');
+    final files = await downloadDir.list().toList();
+    return files.whereType<File>().where((file) => file.path.endsWith('.mp4')).toList();
   }
 
   @override
@@ -51,37 +33,86 @@ class _VideoGalleryScreenState extends State<VideoGalleryScreen> {
       appBar: AppBar(
         title: const Text('Video Gallery'),
       ),
-      body: GridView.builder(
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 3,
-          crossAxisSpacing: 4.0,
-          mainAxisSpacing: 4.0,
-        ),
-        itemCount: _videoPaths.length,
-        itemBuilder: (context, index) {
-          final videoPath = _videoPaths[index];
-          return GestureDetector(
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => VideoPreviewScreen(videoFile: File(videoPath)),
-                ),
-              );
-            },
-            child: FutureBuilder<String?>(
-              future: _generateThumbnail(videoPath),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.done && snapshot.data != null) {
-                  return Image.file(File(snapshot.data!));
-                } else {
-                  return const Center(child: CircularProgressIndicator());
-                }
+      body: FutureBuilder<List<File>>(
+        future: _videos,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.done) {
+            if (snapshot.hasError) {
+              return Center(child: Text('Error: ${snapshot.error}'));
+            }
+            final videos = snapshot.data!;
+            return GridView.builder(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: 4,
+                mainAxisSpacing: 4,
+              ),
+              itemCount: videos.length,
+              itemBuilder: (context, index) {
+                return GestureDetector(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => PoseAnalysisScreen(
+                          videoPath: videos[index].path,
+                        ),
+                      ),
+                    );
+                  },
+                  child: VideoThumbnail(videoPath: videos[index].path),
+                );
               },
-            ),
-          );
+            );
+          } else {
+            return const Center(child: CircularProgressIndicator());
+          }
         },
       ),
+    );
+  }
+}
+
+class VideoThumbnail extends StatefulWidget {
+  final String videoPath;
+
+  const VideoThumbnail({Key? key, required this.videoPath}) : super(key: key);
+
+  @override
+  State<VideoThumbnail> createState() => _VideoThumbnailState();
+}
+
+class _VideoThumbnailState extends State<VideoThumbnail> {
+  late VideoPlayerController _controller;
+  late Future<void> _initializeVideoPlayerFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = VideoPlayerController.file(File(widget.videoPath));
+    _initializeVideoPlayerFuture = _controller.initialize();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder(
+      future: _initializeVideoPlayerFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.done) {
+          return AspectRatio(
+            aspectRatio: _controller.value.aspectRatio,
+            child: VideoPlayer(_controller),
+          );
+        } else {
+          return const Center(child: CircularProgressIndicator());
+        }
+      },
     );
   }
 }

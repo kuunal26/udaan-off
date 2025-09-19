@@ -1,41 +1,30 @@
-# Project Blueprint
+# Udaan - Cricket AI Coach
 
 ## Overview
 
-This document outlines the project structure and features of the Udaan app. The app is designed to help users improve their yoga poses by providing real-time feedback and analysis.
+Udaan is a mobile application that uses AI to analyze a user's cricket batting form and provide feedback. The user can upload a video of their batting, and the app will use pose detection to analyze their form and provide a score and feedback.
 
 ## Features
 
-- **User Authentication:** Users can sign up and log in using Firebase Authentication.
-- **Pose Recorder:** Users can record a video of themselves performing a yoga pose.
-- **Pose Analysis:** The app analyzes the recorded video and provides a score and feedback on the user's pose.
-- **Visual Feedback:** The app displays the detected pose on top of the video, highlighting the areas where the user needs to improve.
-- **Leaderboard:** Users can see how they rank against other users based on their scores.
-- **Profile:** Users can view their profile and track their progress.
+*   **Video Upload:** Users can upload a video of their batting from their device's gallery.
+*   **Video Playback:** The uploaded video is played back to the user.
+*   **AI Analysis:** The app uses Firebase ML Kit's Pose Detection to analyze the user's form.
+*   **Frame-by-Frame Analysis:** The app extracts frames from the video and analyzes each frame to understand the user's motion.
+*   **Scoring and Feedback:** The user is provided with a comprehensive score and detailed feedback on their form based on multiple metrics, including elbow angle, knee angle, and back straightness.
+*   **Pose Visualization:** The detected pose is drawn on top of the video, and the user can scrub through the frames to see how their pose changes.
 
-## Project Structure
+## Design
 
-- `lib/main.dart`: The main entry point of the application.
-- `lib/screens`: Contains the different screens of the application.
-  - `home_screen.dart`: The main dashboard of the app.
-  - `leaderboard_screen.dart`: Displays the leaderboard.
-  - `profile_screen.dart`: Displays the user's profile.
-  - `pose_recorder_screen.dart`: Allows the user to record a video of their pose.
-  - `pose_analysis_screen.dart`: Displays the analysis of the recorded video.
-- `lib/services`: Contains the services used by the application.
-  - `auth_service.dart`: Handles user authentication.
-  - `video_analysis_service.dart`: Analyzes the recorded video and provides a score and feedback.
-  - `pose_detection_service.dart`: Detects the user's pose in an image.
-  - `background_service.dart`: Manages background tasks.
-- `lib/widgets`: Contains the reusable widgets used in the application.
-  - `home_screen_widgets.dart`: Contains the widgets used in the home screen.
-  - `pose_painter.dart`: Draws the detected pose on the video.
-- `test`: Contains the tests for the application.
+*   **Theme:** The app uses a dark theme with green accents to create a modern and sporty feel.
+*   **Font:** The app uses the Roboto font.
+*   **Layout:** The app has a simple, single-screen layout that is easy to navigate.
 
-## Current Task: Implement Pose Analysis Feature
+## Current State
 
-- [x] Create a new screen to record a video of the user's pose.
-- [x] Implement camera preview and video recording functionality.
-- [x] Create a new screen to display the analysis of the recorded video.
-- [x] Analyze the video and provide a score and feedback.
-- [x] Draw the detected pose on top of the video to provide visual feedback.
+The app is now a powerful and intelligent tool for cricket batting analysis. It provides a comprehensive score, detailed feedback, and a visual representation of the user's form. The app is ready for its first release.
+
+## Next Steps
+
+*   **User Accounts:** Allow users to create accounts to save their analysis history.
+*   **Drills and Recommendations:** Provide users with personalized drills and recommendations based on their analysis.
+*   **Social Sharing:** Allow users to share their analysis and progress with their friends and coaches.

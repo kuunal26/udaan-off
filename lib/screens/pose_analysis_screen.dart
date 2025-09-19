@@ -20,6 +20,7 @@ class _PoseAnalysisScreenState extends State<PoseAnalysisScreen> {
   late Future<void> _initializeVideoPlayerFuture;
   late Future<Map<String, dynamic>> _analysisResult;
   final VideoAnalysisService _videoAnalysisService = VideoAnalysisService();
+  final ValueNotifier<Pose?> _currentPose = ValueNotifier(null);
 
   @override
   void initState() {
@@ -28,12 +29,27 @@ class _PoseAnalysisScreenState extends State<PoseAnalysisScreen> {
     _initializeVideoPlayerFuture = _controller.initialize();
     _controller.setLooping(true);
     _analysisResult = _videoAnalysisService.analyzeVideo(widget.videoPath);
+
+    _analysisResult.then((result) {
+      final poses = result['poses'] as List<Pose>;
+      _controller.addListener(() {
+        final int currentMillisecond = _controller.value.position.inMilliseconds;
+        final int frameIndex = (currentMillisecond / (1000 / 30)).round(); // Assuming 30 fps
+
+        if (frameIndex >= 0 && frameIndex < poses.length) {
+          _currentPose.value = poses[frameIndex];
+        } else {
+          _currentPose.value = null;
+        }
+      });
+    });
   }
 
   @override
   void dispose() {
     _controller.dispose();
     _videoAnalysisService.dispose();
+    _currentPose.dispose();
     super.dispose();
   }
 
@@ -54,14 +70,13 @@ class _PoseAnalysisScreenState extends State<PoseAnalysisScreen> {
                   child: Stack(
                     children: [
                       VideoPlayer(_controller),
-                      FutureBuilder<Map<String, dynamic>>(
-                        future: _analysisResult,
-                        builder: (context, snapshot) {
-                          if (snapshot.connectionState == ConnectionState.done) {
-                            final poses = snapshot.data!['poses'] as List<Pose>;
+                      ValueListenableBuilder<Pose?>(
+                        valueListenable: _currentPose,
+                        builder: (context, pose, child) {
+                          if (pose != null) {
                             return CustomPaint(
                               painter: PosePainter(
-                                poses: poses,
+                                poses: [pose],
                                 imageSize: _controller.value.size,
                               ),
                             );

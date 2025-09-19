@@ -2,58 +2,69 @@ import 'package:flutter/material.dart';
 import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
 
 class PosePainter extends CustomPainter {
-  final List<Pose> poses;
-  final Size imageSize;
+  PosePainter(this.poses, this.absoluteImageSize, this.rotation);
 
-  PosePainter({required this.poses, required this.imageSize});
+  final List<Pose> poses;
+  final Size absoluteImageSize;
+  final InputImageRotation rotation;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.red
-      ..strokeWidth = 5;
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4.0
+      ..color = Colors.greenAccent;
+
+    final leftPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.0
+      ..color = Colors.yellow;
+
+    final rightPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.0
+      ..color = Colors.blueAccent;
 
     for (final pose in poses) {
-      for (final landmark in pose.landmarks.values) {
-        // Scale the landmark coordinates to the widget size
-        final x = landmark.x * size.width / imageSize.width;
-        final y = landmark.y * size.height / imageSize.height;
-
-        canvas.drawCircle(Offset(x, y), 5, paint);
+      final landmarks = pose.landmarks;
+      for (final landmark in landmarks.values) {
+        canvas.drawCircle(
+            Offset(
+              landmark.x,
+              landmark.y,
+            ),
+            2,
+            paint);
       }
 
-      // Draw the connections between the landmarks
-      final landmarkConnections = {
-        PoseLandmarkType.leftShoulder: PoseLandmarkType.leftElbow,
-        PoseLandmarkType.leftElbow: PoseLandmarkType.leftWrist,
-        PoseLandmarkType.rightShoulder: PoseLandmarkType.rightElbow,
-        PoseLandmarkType.rightElbow: PoseLandmarkType.rightWrist,
-        PoseLandmarkType.leftShoulder: PoseLandmarkType.rightShoulder,
-        PoseLandmarkType.leftHip: PoseLandmarkType.rightHip,
-        PoseLandmarkType.leftShoulder: PoseLandmarkType.leftHip,
-        PoseLandmarkType.rightShoulder: PoseLandmarkType.rightHip,
-        PoseLandmarkType.leftHip: PoseLandmarkType.leftKnee,
-        PoseLandmarkType.leftKnee: PoseLandmarkType.leftAnkle,
-        PoseLandmarkType.rightHip: PoseLandmarkType.rightKnee,
-        PoseLandmarkType.rightKnee: PoseLandmarkType.rightAnkle,
-      };
-
-      for (final connection in landmarkConnections.entries) {
-        final startLandmark = pose.landmarks[connection.key]!;
-        final endLandmark = pose.landmarks[connection.value]!;
-
-        final startX = startLandmark.x * size.width / imageSize.width;
-        final startY = startLandmark.y * size.height / imageSize.height;
-        final endX = endLandmark.x * size.width / imageSize.width;
-        final endY = endLandmark.y * size.height / imageSize.height;
-
-        canvas.drawLine(Offset(startX, startY), Offset(endX, endY), paint);
+      void paintLine(PoseLandmarkType type1, PoseLandmarkType type2, Paint paintType) {
+        final v1 = landmarks[type1];
+        final v2 = landmarks[type2];
+        if (v1 != null && v2 != null) {
+          canvas.drawLine(Offset(v1.x, v1.y), Offset(v2.x, v2.y), paintType);
+        }
       }
+
+      //Draw arms
+      paintLine(PoseLandmarkType.leftShoulder, PoseLandmarkType.leftElbow, leftPaint);
+      paintLine(PoseLandmarkType.leftElbow, PoseLandmarkType.leftWrist, leftPaint);
+      paintLine(PoseLandmarkType.rightShoulder, PoseLandmarkType.rightElbow, rightPaint);
+      paintLine(PoseLandmarkType.rightElbow, PoseLandmarkType.rightWrist, rightPaint);
+
+      //Draw Body
+      paintLine(PoseLandmarkType.leftShoulder, PoseLandmarkType.leftHip, leftPaint);
+      paintLine(PoseLandmarkType.rightShoulder, PoseLandmarkType.rightHip, rightPaint);
+
+      //Draw legs
+      paintLine(PoseLandmarkType.leftHip, PoseLandmarkType.leftKnee, leftPaint);
+      paintLine(PoseLandmarkType.leftKnee, PoseLandmarkType.leftAnkle, leftPaint);
+      paintLine(PoseLandmarkType.rightHip, PoseLandmarkType.rightKnee, rightPaint);
+      paintLine(PoseLandmarkType.rightKnee, PoseLandmarkType.rightAnkle, rightPaint);
     }
   }
 
   @override
-  bool shouldRepaint(PosePainter oldDelegate) {
+  bool shouldRepaint(covariant PosePainter oldDelegate) {
     return oldDelegate.poses != poses;
   }
 }

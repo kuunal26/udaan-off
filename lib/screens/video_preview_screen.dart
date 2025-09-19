@@ -6,7 +6,7 @@ import 'package:video_player/video_player.dart';
 class VideoPreviewScreen extends StatefulWidget {
   final File videoFile;
 
-  const VideoPreviewScreen({Key? key, required this.videoFile}) : super(key: key);
+  const VideoPreviewScreen({super.key, required this.videoFile});
 
   @override
   State<VideoPreviewScreen> createState() => _VideoPreviewScreenState();
@@ -18,7 +18,7 @@ class _VideoPreviewScreenState extends State<VideoPreviewScreen> {
   @override
   void initState() {
     super.initState();
-    _controller = VideoPlayerController.asset(widget.videoFile.path)
+    _controller = VideoPlayerController.file(widget.videoFile)
       ..initialize().then((_) {
         // Ensure the first frame is shown after the video is initialized, even before the play button has been pressed.
         setState(() {});
