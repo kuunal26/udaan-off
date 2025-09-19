@@ -1,67 +1,41 @@
+# Project Blueprint
 
-# Udaan Mobile App Blueprint
+## Overview
 
-## 1. Overview
+This document outlines the project structure and features of the Udaan app. The app is designed to help users improve their yoga poses by providing real-time feedback and analysis.
 
-Udaan is a mobile-first web app for athletes to record their batting/bowling videos, get instant AI-powered feedback on their technique, and track their performance on a leaderboard. The app is designed to work offline, with data syncing to Firebase when an internet connection is available.
+## Features
 
-## 2. Core Features
+- **User Authentication:** Users can sign up and log in using Firebase Authentication.
+- **Pose Recorder:** Users can record a video of themselves performing a yoga pose.
+- **Pose Analysis:** The app analyzes the recorded video and provides a score and feedback on the user's pose.
+- **Visual Feedback:** The app displays the detected pose on top of the video, highlighting the areas where the user needs to improve.
+- **Leaderboard:** Users can see how they rank against other users based on their scores.
+- **Profile:** Users can view their profile and track their progress.
 
-*   **User Authentication:** Google Sign-in and Email/Password authentication.
-*   **Offline-First Video Analysis:** Athletes can record videos and get immediate feedback on their performance without an internet connection.
-*   **Cloud Sync:** When online, the app syncs performance data, scores, and video URLs to Firebase.
-*   **Performance Tracking:** Users can view their past performances and track their progress.
-*   **Leaderboard:** A global leaderboard to rank athletes based on their scores for different activities.
-*   **Multi-Sport Support:** The app is designed to be extensible to other sports and exercises.
+## Project Structure
 
-## 3. Architecture & Tech Stack
+- `lib/main.dart`: The main entry point of the application.
+- `lib/screens`: Contains the different screens of the application.
+  - `home_screen.dart`: The main dashboard of the app.
+  - `leaderboard_screen.dart`: Displays the leaderboard.
+  - `profile_screen.dart`: Displays the user's profile.
+  - `pose_recorder_screen.dart`: Allows the user to record a video of their pose.
+  - `pose_analysis_screen.dart`: Displays the analysis of the recorded video.
+- `lib/services`: Contains the services used by the application.
+  - `auth_service.dart`: Handles user authentication.
+  - `video_analysis_service.dart`: Analyzes the recorded video and provides a score and feedback.
+  - `pose_detection_service.dart`: Detects the user's pose in an image.
+  - `background_service.dart`: Manages background tasks.
+- `lib/widgets`: Contains the reusable widgets used in the application.
+  - `home_screen_widgets.dart`: Contains the widgets used in the home screen.
+  - `pose_painter.dart`: Draws the detected pose on the video.
+- `test`: Contains the tests for the application.
 
-*   **Platform:** Flutter
-*   **Backend:** Firebase (Authentication, Firestore, Storage)
-*   **On-Device AI:** TensorFlow Lite + Google ML Kit Pose Detection
-*   **Local Storage:** sqflite (or a similar solution)
-*   **State Management:** Provider (or Riverpod)
+## Current Task: Implement Pose Analysis Feature
 
-## 4. Project Phases
-
-### Phase 1: Setup & Authentication (Completed)
-
-*   **Firebase Project Setup:**
-    *   Initialize Firebase in the Flutter project.
-    *   Configure Firebase for Android, iOS, and Web.
-*   **Authentication:**
-    *   Implement Email/Password sign-up and sign-in.
-    *   Implement Google Sign-in.
-    *   Create an authentication service to handle user sessions.
-*   **User Profile:**
-    *   Create a Firestore collection `users` to store user data (`name`, `sport`, `role`).
-    *   Create a profile screen to display and edit user information.
-
-### Phase 2: Core Functionality (Completed)
-
-*   **Camera Integration:** Implement video recording functionality.
-*   **On-Device AI:**
-    *   Integrate a pose detection model with Google ML Kit.
-    *   Create a service to analyze video frames and provide a score and feedback.
-*   **Local Storage & Sync:**
-    *   Implement a background service (`Workmanager`) to handle video analysis and Firebase sync.
-    *   Upload videos to Firebase Storage.
-    *   Sync scores and video metadata to Firestore.
-
-### Phase 3: Social and Competitive Features (Completed)
-
-*   **Leaderboard:**
-    *   Create a leaderboard screen to display top athletes.
-    *   Display the current user's rank.
-*   **Gamification (Future):**
-    *   Implement a system for awarding badges for streaks and improvements.
-*   **UI/UX Polish:**
-    *   Enhanced the UI of the leaderboard.
-
-### Phase 4: Testing & Deployment
-
-*   **Unit & Widget Tests:** Write tests for services and widgets.
-*   **Integration Tests:** Test the full offline-to-online sync workflow.
-*   **Deployment:**
-    *   Deploy the web app to Firebase Hosting.
-    *   Prepare builds for Android and iOS.
+- [x] Create a new screen to record a video of the user's pose.
+- [x] Implement camera preview and video recording functionality.
+- [x] Create a new screen to display the analysis of the recorded video.
+- [x] Analyze the video and provide a score and feedback.
+- [x] Draw the detected pose on top of the video to provide visual feedback.

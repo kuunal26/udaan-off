@@ -3,10 +3,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:udaan/screens/leaderboard_screen.dart';
+import 'package:udaan/screens/pose_recorder_screen.dart';
 import 'package:udaan/screens/profile_screen.dart';
-import 'package:udaan/screens/record_video_screen.dart';
 import 'package:udaan/widgets/home_screen_widgets.dart';
-import 'package:udaan/services/background_service.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -24,23 +23,10 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  Future<void> _recordVideo() async {
-    final videoPath = await Navigator.push(
+  void _navigateToPoseRecorder() {
+    Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const RecordVideoScreen()),
-    );
-
-    if (videoPath == null) return;
-
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) return;
-
-    BackgroundService.scheduleVideoAnalysis(videoPath, user.uid);
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-          content: Text(
-              'Video upload and analysis scheduled. You can close the app.')),
+      MaterialPageRoute(builder: (context) => const PoseRecorderScreen()),
     );
   }
 
@@ -95,8 +81,8 @@ class _HomeScreenState extends State<HomeScreen> {
       body: _buildBody(),
       floatingActionButton: _selectedIndex == 0
           ? FloatingActionButton.extended(
-              onPressed: _recordVideo,
-              label: Text('Record Video', style: GoogleFonts.lato()),
+              onPressed: _navigateToPoseRecorder,
+              label: Text('Record Pose', style: GoogleFonts.lato()),
               icon: const Icon(Icons.videocam),
               backgroundColor: Colors.white,
               foregroundColor: Colors.green.shade800,

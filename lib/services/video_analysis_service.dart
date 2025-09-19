@@ -9,10 +9,11 @@ class VideoAnalysisService {
 
   Future<Map<String, dynamic>> analyzeVideo(String videoPath) async {
     final String? thumbnailPath = await _extractFrame(videoPath);
+    List<Pose> poses = [];
 
     if (thumbnailPath != null) {
       final inputImage = InputImage.fromFilePath(thumbnailPath);
-      final poses = await _poseDetectionService.processImage(inputImage);
+      poses = await _poseDetectionService.processImage(inputImage);
       // TODO: Implement scoring logic based on the detected poses
       print('Poses detected: ${poses.length}');
 
@@ -28,6 +29,7 @@ class VideoAnalysisService {
     return {
       'score': 75,
       'feedback': 'Good form, but keep your head straight.',
+      'poses': poses,
     };
   }
 
