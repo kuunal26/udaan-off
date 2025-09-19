@@ -57,8 +57,8 @@ void main() {
     });
 
     test('analyzeVideo returns a dummy score and feedback', () async {
-      final videoPath = 'test/test_video.mp4';
-      final thumbnailPath = '$kTemporaryPath/thumbnail.jpg';
+      const videoPath = 'test/test_video.mp4';
+      const thumbnailPath = '$kTemporaryPath/thumbnail.jpg';
 
       // Create a dummy file for the thumbnail
       final thumbnailFile = File(thumbnailPath);
