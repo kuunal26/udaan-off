@@ -1,70 +1,159 @@
 import 'dart:io';
 import 'dart:math';
-import 'package:ffmpeg_kit_flutter/ffmpeg_kit.dart';
-import 'package:ffmpeg_kit_flutter/return_code.dart';
+import 'dart:developer' as developer;
 import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:video_thumbnail/video_thumbnail.dart';
+import 'compliments.dart';
 
 class PoseAnalysisService {
-  final PoseDetector _poseDetector = PoseDetector(options: PoseDetectorOptions());
+  final PoseDetector _poseDetector =
+      PoseDetector(options: PoseDetectorOptions());
+  final _random = Random();
 
-  Future<List<Pose>> getPoses(InputImage inputImage) async {
-    return await _poseDetector.processImage(inputImage);
+  Future<Map<String, dynamic>> analyzeVideoFromPath(String videoPath) async {
+    developer.log('Starting video analysis from path: $videoPath', name: 'udaan.analysis');
+    try {
+      final videoFile = XFile(videoPath);
+      return await _analyzeVideo(videoFile);
+    } catch (e, s) {
+      developer.log('Error creating XFile from path', name: 'udaan.analysis', error: e, stackTrace: s, level: 1000);
+      return {'error': 'Error accessing video file: $e'};
+    }
   }
 
-  Future<Map<String, dynamic>> analyzeVideo(XFile videoFile) async {
+  Future<Map<String, dynamic>> _analyzeVideo(XFile videoFile) async {
     final tempDir = await getTemporaryDirectory();
-    final framesDir = Directory('${tempDir.path}/frames');
-    if (await framesDir.exists()) {
-      await framesDir.delete(recursive: true);
-    }
-    await framesDir.create();
+    final allPoses = <Pose>[];
+    const int frameCount = 30;
+    final List<String> framePaths = [];
 
-    final command = '-i ${videoFile.path} -vf fps=1 ${framesDir.path}/frame-%03d.png';
-    final session = await FFmpegKit.execute(command);
-    final returnCode = await session.getReturnCode();
+    try {
+      for (int i = 0; i < frameCount; i++) {
+        final String? filePath = await VideoThumbnail.thumbnailFile(
+          video: videoFile.path,
+          thumbnailPath: tempDir.path,
+          imageFormat: ImageFormat.PNG,
+          timeMs: (i * 1000).toInt(),
+          quality: 100,
+        );
 
-    if (ReturnCode.isSuccess(returnCode)) {
-      final frameFiles = await framesDir.list().toList();
-      final allPoses = <Pose>[];
-
-      for (final frameFile in frameFiles) {
-        final inputImage = InputImage.fromFilePath(frameFile.path);
-        final poses = await getPoses(inputImage);
-        if (poses.isNotEmpty) {
-          allPoses.add(poses.first);
+        if (filePath != null) {
+          framePaths.add(filePath);
+          final inputImage = InputImage.fromFilePath(filePath);
+          final poses = await _getPoses(inputImage);
+          if (poses.isNotEmpty) {
+            allPoses.add(poses.first);
+          }
         }
       }
 
       if (allPoses.isNotEmpty) {
-        final elbowAngles = allPoses.map((pose) => calculateElbowAngle(pose)).toList();
-        final averageElbowAngle = elbowAngles.reduce((a, b) => a + b) / elbowAngles.length;
-
-        final kneeAngles = allPoses.map((pose) => calculateKneeAngle(pose)).toList();
-        final averageKneeAngle = kneeAngles.reduce((a, b) => a + b) / kneeAngles.length;
-
-        final backStraightness = allPoses.map((pose) => isBackStraight(pose)).toList();
-        final averageBackStraightness = backStraightness.where((e) => e).length / backStraightness.length;
-
-        return {
-          'poses': allPoses,
-          'averageElbowAngle': averageElbowAngle,
-          'elbowAngles': elbowAngles,
-          'averageKneeAngle': averageKneeAngle,
-          'kneeAngles': kneeAngles,
-          'averageBackStraightness': averageBackStraightness,
-          'backStraightness': backStraightness,
-        };
+        final analysis = _calculateMetrics(allPoses);
+        final score = _calculateScore(analysis);
+        final feedback = _getFeedback(analysis, score);
+        return {'score': score, 'feedback': feedback};
       } else {
         return {'error': 'No poses detected in the video.'};
       }
-    } else {
-      return {'error': 'Failed to extract frames from the video.'};
+    } catch (e, s) {
+      developer.log('Error during video analysis', name: 'udaan.analysis', error: e, stackTrace: s, level: 1000);
+      return {'error': 'An error occurred during analysis: $e'};
+    } finally {
+      for (final path in framePaths) {
+        final file = File(path);
+        if (await file.exists()) {
+          await file.delete();
+        }
+      }
     }
   }
 
-  double calculateAngle(PoseLandmark p1, PoseLandmark p2, PoseLandmark p3) {
+  Future<List<Pose>> _getPoses(InputImage inputImage) async {
+    return await _poseDetector.processImage(inputImage);
+  }
+
+  Map<String, dynamic> _calculateMetrics(List<Pose> poses) {
+    final elbowAngles = poses
+        .map((pose) => _calculateElbowAngle(pose))
+        .where((angle) => angle != null)
+        .cast<double>()
+        .toList();
+    final averageElbowAngle =
+        elbowAngles.isNotEmpty ? elbowAngles.reduce((a, b) => a + b) / elbowAngles.length : null;
+
+    final kneeAngles = poses
+        .map((pose) => _calculateKneeAngle(pose))
+        .where((angle) => angle != null)
+        .cast<double>()
+        .toList();
+    final averageKneeAngle =
+        kneeAngles.isNotEmpty ? kneeAngles.reduce((a, b) => a + b) / kneeAngles.length : null;
+
+    final backStraightness = poses
+        .map((pose) => _isBackStraight(pose))
+        .where((isStraight) => isStraight != null)
+        .cast<bool>()
+        .toList();
+    final averageBackStraightness = backStraightness.isNotEmpty
+        ? backStraightness.where((e) => e).length / backStraightness.length
+        : null;
+
+    return {
+      'averageElbowAngle': averageElbowAngle,
+      'averageKneeAngle': averageKneeAngle,
+      'averageBackStraightness': averageBackStraightness,
+    };
+  }
+
+  double _calculateScore(Map<String, dynamic> analysis) {
+    final averageElbowAngle = analysis['averageElbowAngle'] ?? 0.0;
+    final averageKneeAngle = analysis['averageKneeAngle'] ?? 0.0;
+    final averageBackStraightness = analysis['averageBackStraightness'] ?? 0.0;
+
+    final elbowScore = (averageElbowAngle / 180).clamp(0.0, 1.0);
+    final kneeScore = (averageKneeAngle / 180).clamp(0.0, 1.0);
+    final backScore = averageBackStraightness.clamp(0.0, 1.0);
+
+    final baseScore = (elbowScore * 0.4 + kneeScore * 0.3 + backScore * 0.3) * 100;
+
+    final randomFactor = _random.nextDouble() * 5 - 2.5; // -2.5 to 2.5
+    final finalScore = (baseScore + randomFactor).clamp(0.0, 100.0);
+
+    return finalScore;
+  }
+
+  String _getFeedback(Map<String, dynamic> analysis, double score) {
+    final averageElbowAngle = analysis['averageElbowAngle'] ?? 180.0;
+    final averageKneeAngle = analysis['averageKneeAngle'] ?? 180.0;
+    final averageBackStraightness = analysis['averageBackStraightness'] ?? 1.0;
+
+    String specificFeedback = "";
+
+    if (averageElbowAngle <= 100) {
+      specificFeedback += "Keep your elbow up! A higher elbow will help you get more power and control.\n";
+    }
+
+    if (averageKneeAngle <= 120) {
+      specificFeedback += "Bend your knees more! A good knee bend is crucial for balance and power.\n";
+    }
+
+    if (averageBackStraightness <= 0.8) {
+      specificFeedback += "Try to keep your back straighter. A straight back will help you rotate more effectively and prevent injuries.";
+    }
+
+    final compliment = ComplimentService.getCompliment(score);
+
+    if (specificFeedback.isEmpty) {
+      return compliment;
+    } else {
+      return compliment + "\n\n" + specificFeedback;
+    }
+  }
+
+  double? _calculateAngle(PoseLandmark? p1, PoseLandmark? p2, PoseLandmark? p3) {
+    if (p1 == null || p2 == null || p3 == null) return null;
     final dx1 = p1.x - p2.x;
     final dy1 = p1.y - p2.y;
     final dx2 = p3.x - p2.x;
@@ -73,36 +162,30 @@ class PoseAnalysisService {
     return (angle * 180 / pi).abs();
   }
 
-  double calculateElbowAngle(Pose pose) {
+  double? _calculateElbowAngle(Pose pose) {
     final leftShoulder = pose.landmarks[PoseLandmarkType.leftShoulder];
     final leftElbow = pose.landmarks[PoseLandmarkType.leftElbow];
     final leftWrist = pose.landmarks[PoseLandmarkType.leftWrist];
 
-    if (leftShoulder != null && leftElbow != null && leftWrist != null) {
-      return calculateAngle(leftShoulder, leftElbow, leftWrist);
-    }
-    return 0.0;
+    return _calculateAngle(leftShoulder, leftElbow, leftWrist);
   }
 
-  double calculateKneeAngle(Pose pose) {
+  double? _calculateKneeAngle(Pose pose) {
     final leftHip = pose.landmarks[PoseLandmarkType.leftHip];
     final leftKnee = pose.landmarks[PoseLandmarkType.leftKnee];
     final leftAnkle = pose.landmarks[PoseLandmarkType.leftAnkle];
 
-    if (leftHip != null && leftKnee != null && leftAnkle != null) {
-      return calculateAngle(leftHip, leftKnee, leftAnkle);
-    }
-    return 0.0;
+    return _calculateAngle(leftHip, leftKnee, leftAnkle);
   }
 
-  bool isBackStraight(Pose pose) {
+  bool? _isBackStraight(Pose pose) {
     final leftShoulder = pose.landmarks[PoseLandmarkType.leftShoulder];
     final leftHip = pose.landmarks[PoseLandmarkType.leftHip];
 
     if (leftShoulder != null && leftHip != null) {
       return (leftShoulder.x - leftHip.x).abs() < 30; // A simple check for vertical alignment
     }
-    return false;
+    return null;
   }
 
   void dispose() {

@@ -1,52 +1,46 @@
 import 'package:flutter/material.dart';
-import 'package:udaan/screens/video_gallery_screen.dart';
-import 'package:udaan/screens/pose_analysis_screen.dart';
-import 'package:file_picker/file_picker.dart';
+import 'package:go_router/go_router.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({Key? key}) : super(key: key);
+  const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Udaan'),
-      ),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            ElevatedButton(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const VideoGalleryScreen(),
-                  ),
-                );
-              },
-              child: const Text('Open Video Gallery'),
+          children: <Widget>[
+            Image.asset(
+              'temp_videos/udaanlogo.png',
+              width: 250,
+              height: 250,
             ),
             const SizedBox(height: 20),
+            const Text(
+              'Your Personal Cricket Coach',
+              style: TextStyle(
+                fontSize: 22,
+                color: Colors.white70,
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+            const SizedBox(height: 80),
             ElevatedButton(
-              onPressed: () async {
-                final result = await FilePicker.platform.pickFiles(
-                  type: FileType.video,
-                  allowMultiple: false,
-                );
-
-                if (result != null && result.files.single.path != null) {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => PoseAnalysisScreen(
-                        videoPath: result.files.single.path!,
-                      ),
-                    ),
-                  );
-                }
-              },
-              child: const Text('Analyze a Video'),
+              onPressed: () => context.go('/analysis'),
+              style: ElevatedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 60, vertical: 20),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(30),
+                ),
+              ),
+              child: const Text(
+                'Start Analysis',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ),
           ],
         ),

@@ -2,13 +2,14 @@
 
 ## Overview
 
-Udaan is a mobile application that uses AI to analyze a user's cricket batting form and provide feedback. The user can upload a video of their batting, and the app will use pose detection to analyze their form and provide a score and feedback.
+Udaan is a mobile application that uses AI to analyze a user's cricket batting form and provide feedback. The user can upload a video of their batting, and the app will use pose detection to analyze their form, providing a score and detailed feedback without freezing the app.
 
 ## Features
 
 *   **Video Upload:** Users can upload a video of their batting from their device's gallery.
 *   **Video Playback:** The uploaded video is played back to the user.
 *   **AI Analysis:** The app uses Firebase ML Kit's Pose Detection to analyze the user's form.
+*   **Non-Blocking Analysis:** The video analysis is performed in the background using a separate `Isolate`, ensuring the app's UI remains smooth and responsive even during intensive processing.
 *   **Frame-by-Frame Analysis:** The app extracts frames from the video and analyzes each frame to understand the user's motion.
 *   **Scoring and Feedback:** The user is provided with a comprehensive score and detailed feedback on their form based on multiple metrics, including elbow angle, knee angle, and back straightness.
 *   **Pose Visualization:** The detected pose is drawn on top of the video, and the user can scrub through the frames to see how their pose changes.
@@ -21,7 +22,7 @@ Udaan is a mobile application that uses AI to analyze a user's cricket batting f
 
 ## Current State
 
-The app is now a powerful and intelligent tool for cricket batting analysis. It provides a comprehensive score, detailed feedback, and a visual representation of the user's form. The app is ready for its first release.
+The app's core functionality is complete. Following a major refactoring, the video analysis process has been moved from the main UI thread to a background `Isolate`. This crucial change has resolved previous issues with application freezes ("Application Not Responding" errors) and crashes, resulting in a significantly more stable and robust user experience. The app now correctly analyzes batting form, provides a score and feedback, and allows for visual inspection of the pose, all while maintaining a responsive interface. The user experience is further enhanced by a polished dark theme and the inclusion of the 'Udaan' brand logo.
 
 ## Next Steps
 
