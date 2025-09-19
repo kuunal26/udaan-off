@@ -1,30 +1,69 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_core_platform_interface/firebase_core_platform_interface.dart';
 import 'package:udaan/main.dart';
+import 'package:udaan/screens/login_screen.dart';
+import 'package:udaan/screens/home_screen.dart';
+
+// From: https://github.com/firebase/flutterfire/blob/master/packages/firebase_auth/firebase_auth/test/mock.dart
+void setupFirebaseAuthMocks([Callback? customHandlers]) {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setupFirebaseCoreMocks();
+}
+
+typedef Callback = void Function(MethodCall call);
+
+void setupFirebaseCoreMocks() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  MethodChannelFirebase.channel.setMockMethodCallHandler((call) async {
+    if (call.method == 'Firebase#initializeApp') {
+      return [
+        {
+          'name': '[DEFAULT]',
+          'options': {
+            'apiKey': 'mock_api_key',
+            'appId': 'mock_app_id',
+            'messagingSenderId': 'mock_messaging_sender_id',
+            'projectId': 'mock_project_id',
+          },
+          'pluginConstants': {},
+        }
+      ];
+    }
+    return null;
+  });
+}
+
+
+Future<T> neverEndingFuture<T>() async {
+  // This future never completes.
+  await Future.delayed(const Duration(minutes: 5));
+  throw AppExc('5 minute timeout exceeded');
+}
+
+class AppExc with Exception {
+  final String message;
+  AppExc(this.message);
+}
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
+  setupFirebaseAuthMocks();
+
+  setUpAll(() async {
+    await Firebase.initializeApp();
+  });
+
+  testWidgets('App shows LoginScreen when user is not logged in', (WidgetTester tester) async {
     // Build our app and trigger a frame.
     await tester.pumpWidget(const MyApp());
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    // Since we are not logged in during the test, we expect to see the LoginScreen.
+    expect(find.byType(LoginScreen), findsOneWidget);
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    // We should not see the HomeScreen.
+    expect(find.byType(HomeScreen), findsNothing);
   });
 }

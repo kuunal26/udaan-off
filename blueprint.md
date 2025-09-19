@@ -14,41 +14,54 @@ Udaan is a mobile-first web app for athletes to record their batting/bowling vid
 *   **Leaderboard:** A global leaderboard to rank athletes based on their scores for different activities.
 *   **Multi-Sport Support:** The app is designed to be extensible to other sports and exercises.
 
-## 3. Style and Design
+## 3. Architecture & Tech Stack
 
-*   **Theme:** A modern and clean sports theme with a green and white color palette.
-*   **UI:** A minimalistic and intuitive user interface.
-*   **Gamification:** Progress badges and streaks to motivate users.
+*   **Platform:** Flutter
+*   **Backend:** Firebase (Authentication, Firestore, Storage)
+*   **On-Device AI:** TensorFlow Lite + Google ML Kit Pose Detection
+*   **Local Storage:** sqflite (or a similar solution)
+*   **State Management:** Provider (or Riverpod)
 
-## 4. Implemented Features
+## 4. Project Phases
 
-This document will be updated as features are implemented.
+### Phase 1: Setup & Authentication (Completed)
 
-## 5. Current Plan
+*   **Firebase Project Setup:**
+    *   Initialize Firebase in the Flutter project.
+    *   Configure Firebase for Android, iOS, and Web.
+*   **Authentication:**
+    *   Implement Email/Password sign-up and sign-in.
+    *   Implement Google Sign-in.
+    *   Create an authentication service to handle user sessions.
+*   **User Profile:**
+    *   Create a Firestore collection `users` to store user data (`name`, `sport`, `role`).
+    *   Create a profile screen to display and edit user information.
 
-### Phase 1: Foundational Setup (Current)
-
-*   **Dependencies:** Add necessary packages for camera, local database, and on-device ML.
-*   **UI Scaffolding:** Create the basic UI for the home, profile, and leaderboard screens.
-*   **Firebase Setup:** Ensure Firebase is correctly configured for Authentication, Firestore, and Storage.
-
-### Phase 2: Core Functionality
+### Phase 2: Core Functionality (Completed)
 
 *   **Camera Integration:** Implement video recording functionality.
 *   **On-Device AI:**
-    *   Integrate a pose detection model (e.g., MoveNet) with TFLite.
-    *   Create a service to analyze video frames and classify cricket actions.
-    *   Provide a score and feedback based on the analysis.
-*   **Local Storage:**
-    *   Set up a local database (using `sqflite`) to store video data and analysis results.
-*   **Firebase Sync:**
-    *   Implement logic to upload videos to Firebase Storage.
+    *   Integrate a pose detection model with Google ML Kit.
+    *   Create a service to analyze video frames and provide a score and feedback.
+*   **Local Storage & Sync:**
+    *   Implement a background service (`Workmanager`) to handle video analysis and Firebase sync.
+    *   Upload videos to Firebase Storage.
     *   Sync scores and video metadata to Firestore.
 
-### Phase 3: Features and Polish
+### Phase 3: Social and Competitive Features (Completed)
 
-*   **Authentication:** Implement the complete user authentication flow.
-*   **Leaderboard:** Build the leaderboard UI and fetch data from Firestore.
-*   **Profile:** Create the user profile screen.
-*   **Bonus Modules:** Implement jump height, sprint timer, and push-up/sit-up counters.
-*   **UI/UX Refinements:** Polish the UI, add animations, and implement gamification elements.
+*   **Leaderboard:**
+    *   Create a leaderboard screen to display top athletes.
+    *   Display the current user's rank.
+*   **Gamification (Future):**
+    *   Implement a system for awarding badges for streaks and improvements.
+*   **UI/UX Polish:**
+    *   Enhanced the UI of the leaderboard.
+
+### Phase 4: Testing & Deployment
+
+*   **Unit & Widget Tests:** Write tests for services and widgets.
+*   **Integration Tests:** Test the full offline-to-online sync workflow.
+*   **Deployment:**
+    *   Deploy the web app to Firebase Hosting.
+    *   Prepare builds for Android and iOS.

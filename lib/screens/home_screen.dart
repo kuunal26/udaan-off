@@ -1,13 +1,12 @@
-
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:provider/provider.dart';
-import 'package:udaan/services/auth_service.dart';
-import 'package:udaan/services/ai_analysis_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'leaderboard_screen.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:udaan/screens/leaderboard_screen.dart';
+import 'package:udaan/screens/profile_screen.dart';
+import 'package:udaan/screens/record_video_screen.dart';
+import 'package:udaan/widgets/home_screen_widgets.dart';
+import 'package:udaan/services/background_service.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -17,109 +16,113 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final ImagePicker _picker = ImagePicker();
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final FirebaseAuth _auth = FirebaseAuth.instance;
+  int _selectedIndex = 0;
 
-  bool _isAnalyzing = false;
-
-  Future<void> _analyzeVideo() async {
-    final XFile? video = await _picker.pickVideo(source: ImageSource.gallery);
-    if (video == null) return;
-
+  void _onItemTapped(int index) {
     setState(() {
-      _isAnalyzing = true;
+      _selectedIndex = index;
     });
+  }
 
-    try {
-      final user = _auth.currentUser;
-      if (user == null) {
-        setState(() => _isAnalyzing = false);
-        return;
-      }
+  Future<void> _recordVideo() async {
+    final videoPath = await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const RecordVideoScreen()),
+    );
 
-      // Run the heavy analysis function in a background isolate.
-      // This prevents the UI from freezing.
-      final int score = await compute(analyzeVideoInBackground, video.path);
+    if (videoPath == null) return;
 
-      // Check if the widget is still visible before updating the UI.
-      if (!mounted) return;
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
 
-      await _firestore.collection('scores').add({
-        'userId': user.uid,
-        'userEmail': user.email ?? 'Anonymous',
-        'score': score,
-        'timestamp': FieldValue.serverTimestamp(),
-      });
+    BackgroundService.scheduleVideoAnalysis(videoPath, user.uid);
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Analysis complete! Your score is $score')),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('An error occurred: $e')),
-      );
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isAnalyzing = false;
-        });
-      }
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+          content: Text(
+              'Video upload and analysis scheduled. You can close the app.')),
+    );
+  }
+
+  Widget _buildBody() {
+    switch (_selectedIndex) {
+      case 0:
+        return _buildDashboard();
+      case 1:
+        return const LeaderboardScreen();
+      case 2:
+        return const ProfileScreen();
+      default:
+        return _buildDashboard();
     }
+  }
+
+  Widget _buildDashboard() {
+    final user = FirebaseAuth.instance.currentUser;
+    final userDoc =
+        FirebaseFirestore.instance.collection('users').doc(user!.uid);
+
+    return CustomScrollView(
+      slivers: [
+        SliverAppBar(
+          backgroundColor: Colors.green.shade700,
+          expandedHeight: 200.0,
+          floating: false,
+          pinned: true,
+          flexibleSpace: FlexibleSpaceBar(
+            title: Text('Udaan Dashboard', style: GoogleFonts.oswald()),
+            background: UserProfileHeader(userDocument: userDoc),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Text(
+              'Your Last 5 Attempts',
+              style: GoogleFonts.oswald(fontSize: 22, color: Colors.white),
+            ),
+          ),
+        ),
+        PerformanceList(user: user),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final authService = Provider.of<AuthService>(context, listen: false);
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Dashboard'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () => authService.signOut(),
+      backgroundColor: Colors.green.shade800,
+      body: _buildBody(),
+      floatingActionButton: _selectedIndex == 0
+          ? FloatingActionButton.extended(
+              onPressed: _recordVideo,
+              label: Text('Record Video', style: GoogleFonts.lato()),
+              icon: const Icon(Icons.videocam),
+              backgroundColor: Colors.white,
+              foregroundColor: Colors.green.shade800,
+            )
+          : null,
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      bottomNavigationBar: BottomNavigationBar(
+        items: const <BottomNavigationBarItem>[
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home),
+            label: 'Home',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.leaderboard),
+            label: 'Leaderboard',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.person),
+            label: 'Profile',
           ),
         ],
-      ),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (_isAnalyzing)
-              const Padding(
-                padding: EdgeInsets.all(16.0),
-                child: Column(
-                  children: [
-                    CircularProgressIndicator(),
-                    SizedBox(height: 20),
-                    Text('Analyzing video in background...'),
-                    Text('This may take a moment.'),
-                  ],
-                ),
-              )
-            else
-              ElevatedButton(
-                onPressed: _analyzeVideo,
-                child: const Text('Analyze Video'),
-              ),
-            const SizedBox(height: 20),
-            ElevatedButton(
-              // Disable the button while analysis is in progress
-              onPressed: _isAnalyzing
-                  ? null
-                  : () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const LeaderboardScreen(),
-                        ),
-                      );
-                    },
-              child: const Text('View Leaderboard'),
-            ),
-          ],
-        ),
+        currentIndex: _selectedIndex,
+        selectedItemColor: Colors.green.shade700,
+        unselectedItemColor: Colors.grey.shade600,
+        onTap: _onItemTapped,
+        backgroundColor: Colors.white,
       ),
     );
   }

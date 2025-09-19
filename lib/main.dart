@@ -1,4 +1,3 @@
-
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -6,6 +5,8 @@ import 'package:udaan/services/auth_service.dart';
 import 'package:udaan/screens/login_screen.dart';
 import 'package:udaan/screens/home_screen.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:udaan/services/background_service.dart';
 import 'firebase_options.dart';
 
 void main() async {
@@ -13,6 +14,14 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+
+  // Enable Firestore offline persistence
+  FirebaseFirestore.instance.settings =
+      const Settings(persistenceEnabled: true);
+
+  // Initialize Background Service
+  await BackgroundService.initialize();
+
   runApp(const MyApp());
 }
 
