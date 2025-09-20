@@ -42,7 +42,7 @@ class _RecordVideoScreenState extends State<RecordVideoScreen> {
     if (_isRecording) {
       final file = await _controller!.stopVideoRecording();
       setState(() => _isRecording = false);
-      // TODO: Pass the video file to the analysis service
+      if (!mounted) return;
       Navigator.pop(context, file.path);
     } else {
       await _controller!.startVideoRecording();

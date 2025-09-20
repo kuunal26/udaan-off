@@ -8,10 +8,10 @@ class LeaderboardScreen extends StatefulWidget {
   const LeaderboardScreen({super.key});
 
   @override
-  _LeaderboardScreenState createState() => _LeaderboardScreenState();
+  LeaderboardScreenState createState() => LeaderboardScreenState();
 }
 
-class _LeaderboardScreenState extends State<LeaderboardScreen> {
+class LeaderboardScreenState extends State<LeaderboardScreen> {
   late Future<Map<String, dynamic>> _data;
 
   @override

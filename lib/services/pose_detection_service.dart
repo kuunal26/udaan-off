@@ -1,3 +1,4 @@
+import 'dart:developer' as developer;
 import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
 
 class PoseDetectionService {
@@ -9,8 +10,8 @@ class PoseDetectionService {
     try {
       final poses = await _poseDetector.processImage(inputImage);
       return poses;
-    } catch (e) {
-      print(e.toString());
+    } catch (e, stackTrace) {
+      developer.log('Error processing image', name: 'udaan.pose_detection', error: e, stackTrace: stackTrace);
       return [];
     }
   }

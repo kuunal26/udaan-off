@@ -18,8 +18,8 @@ class PoseAnalysisService {
       final videoFile = XFile(videoPath);
       return await _analyzeVideo(videoFile);
     } catch (e, s) {
-      developer.log('Error creating XFile from path', name: 'udaan.analysis', error: e, stackTrace: s, level: 1000);
-      return {'error': 'Error accessing video file: $e'};
+      developer.log('Error in analyzeVideoFromPath', name: 'udaan.analysis', error: e, stackTrace: s, level: 1000);
+      return {'error': 'Failed to start analysis: $e'};
     }
   }
 
@@ -30,6 +30,7 @@ class PoseAnalysisService {
     final List<String> framePaths = [];
 
     try {
+      developer.log('Isolate: Generating thumbnails.', name: 'udaan.analysis');
       for (int i = 0; i < frameCount; i++) {
         final String? filePath = await VideoThumbnail.thumbnailFile(
           video: videoFile.path,
@@ -42,36 +43,55 @@ class PoseAnalysisService {
         if (filePath != null) {
           framePaths.add(filePath);
           final inputImage = InputImage.fromFilePath(filePath);
+          developer.log('Isolate: Processing frame ${i + 1}/$frameCount.', name: 'udaan.analysis');
           final poses = await _getPoses(inputImage);
           if (poses.isNotEmpty) {
             allPoses.add(poses.first);
           }
+        } else {
+            developer.log('Isolate: Failed to generate thumbnail for frame $i.', name: 'udaan.analysis', level: 900);
         }
       }
+      developer.log('Isolate: Finished generating thumbnails and detecting poses.', name: 'udaan.analysis');
 
       if (allPoses.isNotEmpty) {
+        developer.log('Isolate: Calculating metrics.', name: 'udaan.analysis');
         final analysis = _calculateMetrics(allPoses);
+        developer.log('Isolate: Calculating score.', name: 'udaan.analysis');
         final score = _calculateScore(analysis);
+        developer.log('Isolate: Generating feedback.', name: 'udaan.analysis');
         final feedback = _getFeedback(analysis, score);
         return {'score': score, 'feedback': feedback};
       } else {
-        return {'error': 'No poses detected in the video.'};
+        developer.log('Isolate: No poses detected in the video.', name: 'udaan.analysis', level: 900);
+        return {'error': 'No poses were detected in the selected video. Please try another video.'};
       }
     } catch (e, s) {
-      developer.log('Error during video analysis', name: 'udaan.analysis', error: e, stackTrace: s, level: 1000);
-      return {'error': 'An error occurred during analysis: $e'};
+      developer.log('Isolate: Error during video analysis', name: 'udaan.analysis', error: e, stackTrace: s, level: 1000);
+      return {'error': 'An unexpected error occurred during analysis: $e'};
     } finally {
+      developer.log('Isolate: Cleaning up temporary frame files.', name: 'udaan.analysis');
       for (final path in framePaths) {
-        final file = File(path);
-        if (await file.exists()) {
-          await file.delete();
+        try {
+            final file = File(path);
+            if (await file.exists()) {
+            await file.delete();
+            }
+        } catch (e) {
+            developer.log('Isolate: Failed to delete temp file $path', name: 'udaan.analysis', error: e, level: 900);
         }
       }
+      developer.log('Isolate: Cleanup complete.', name: 'udaan.analysis');
     }
   }
 
   Future<List<Pose>> _getPoses(InputImage inputImage) async {
-    return await _poseDetector.processImage(inputImage);
+    try {
+        return await _poseDetector.processImage(inputImage);
+    } catch (e, s) {
+        developer.log('Isolate: Error in _getPoses', name: 'udaan.analysis', error: e, stackTrace: s, level: 1000);
+        throw Exception('Failed to process image for pose detection: $e');
+    }
   }
 
   Map<String, dynamic> _calculateMetrics(List<Pose> poses) {
@@ -148,7 +168,7 @@ class PoseAnalysisService {
     if (specificFeedback.isEmpty) {
       return compliment;
     } else {
-      return compliment + "\n\n" + specificFeedback;
+      return "$compliment\n\n$specificFeedback";
     }
   }
 

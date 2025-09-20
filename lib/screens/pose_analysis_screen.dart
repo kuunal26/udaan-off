@@ -75,10 +75,7 @@ class _PoseAnalysisScreenState extends State<PoseAnalysisScreen> {
                         builder: (context, pose, child) {
                           if (pose != null) {
                             return CustomPaint(
-                              painter: PosePainter(
-                                poses: [pose],
-                                imageSize: _controller.value.size,
-                              ),
+                              painter: PosePainter([pose], _controller.value.size, InputImageRotation.rotation0deg),
                             );
                           } else {
                             return const SizedBox.shrink();

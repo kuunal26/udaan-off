@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:developer' as developer;
 import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:udaan/services/pose_detection_service.dart';
@@ -46,8 +47,8 @@ class VideoAnalysisService {
         // Clean up the thumbnail file
         try {
           await File(thumbnailPath).delete();
-        } catch (e) {
-          print('Failed to delete thumbnail file: $e');
+        } catch (e, stackTrace) {
+          developer.log('Failed to delete thumbnail file', name: 'udaan.video_analysis', error: e, stackTrace: stackTrace);
         }
       }
     }

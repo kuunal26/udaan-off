@@ -5,7 +5,7 @@ import 'package:udaan/screens/pose_analysis_screen.dart';
 import 'package:video_player/video_player.dart';
 
 class VideoGalleryScreen extends StatefulWidget {
-  const VideoGalleryScreen({Key? key}) : super(key: key);
+  const VideoGalleryScreen({super.key});
 
   @override
   State<VideoGalleryScreen> createState() => _VideoGalleryScreenState();
@@ -76,7 +76,7 @@ class _VideoGalleryScreenState extends State<VideoGalleryScreen> {
 class VideoThumbnail extends StatefulWidget {
   final String videoPath;
 
-  const VideoThumbnail({Key? key, required this.videoPath}) : super(key: key);
+  const VideoThumbnail({super.key, required this.videoPath});
 
   @override
   State<VideoThumbnail> createState() => _VideoThumbnailState();
