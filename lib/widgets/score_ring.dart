@@ -35,7 +35,7 @@ class _ScoreRingPainter extends CustomPainter {
 
     // Background ring
     final backgroundPaint = Paint()
-      ..color = Colors.grey.withOpacity(0.3)
+      ..color = Colors.grey.withAlpha(77) // Correct way to set opacity
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth;
     canvas.drawCircle(center, radius, backgroundPaint);

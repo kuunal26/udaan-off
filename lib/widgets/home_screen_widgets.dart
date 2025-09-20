@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:udaan/screens/analysis_screen.dart';
 
 class UserProfileHeader extends StatelessWidget {
   final DocumentReference userDocument;
@@ -107,9 +108,20 @@ class PerformanceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-      color: Colors.white.withOpacity(0.1),
+      color: Colors.white10,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: ListTile(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => AnalysisScreen(
+                analysis: data,
+                videoPath: 'videos/pose.mp4', // Dummy video path
+              ),
+            ),
+          );
+        },
         leading: const Icon(Icons.videocam, color: Colors.white, size: 40),
         title: Text(
           'Score: ${data['score']}',

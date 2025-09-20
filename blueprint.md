@@ -13,6 +13,7 @@ Udaan is a mobile application that uses AI to analyze a user's cricket batting f
 *   **Frame-by-Frame Analysis:** The app extracts frames from the video and analyzes each frame to understand the user's motion.
 *   **Scoring and Feedback:** The user is provided with a comprehensive score and detailed feedback on their form based on multiple metrics, including elbow angle, knee angle, and back straightness.
 *   **Pose Visualization:** The detected pose is drawn on top of the video, and the user can scrub through the frames to see how their pose changes.
+*   **Detailed Feedback:** The app presents a detailed breakdown of the feedback, with each metric and its corresponding feedback displayed separately.
 
 ## Design
 
@@ -29,3 +30,7 @@ The app's core functionality is complete. Following a major refactoring, the vid
 *   **User Accounts:** Allow users to create accounts to save their analysis history.
 *   **Drills and Recommendations:** Provide users with personalized drills and recommendations based on their analysis.
 *   **Social Sharing:** Allow users to share their analysis and progress with their friends and coaches.
+
+## Current Task: Detailed Feedback UI
+
+I have updated the `AnalysisScreen` to display the detailed feedback for each metric (elbow angle, knee angle, and back straightness) in a clear and organized manner. This helps the user to better understand their strengths and weaknesses and how to improve their form. The core analysis and feedback features are now complete.

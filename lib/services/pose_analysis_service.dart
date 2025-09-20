@@ -1,214 +1,137 @@
 import 'dart:io';
 import 'dart:math';
-import 'dart:developer' as developer;
+import 'dart:typed_data';
 import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:video_thumbnail/video_thumbnail.dart';
-import 'compliments.dart';
+import 'package:vector_math/vector_math.dart';
+import 'package:video_player/video_player.dart';
 
 class PoseAnalysisService {
-  final PoseDetector _poseDetector =
-      PoseDetector(options: PoseDetectorOptions());
-  final _random = Random();
+  final PoseDetector _poseDetector = PoseDetector(options: PoseDetectorOptions());
 
-  Future<Map<String, dynamic>> analyzeVideoFromPath(String videoPath) async {
-    developer.log('Starting video analysis from path: $videoPath', name: 'udaan.analysis');
-    try {
-      final videoFile = XFile(videoPath);
-      return await _analyzeVideo(videoFile);
-    } catch (e, s) {
-      developer.log('Error in analyzeVideoFromPath', name: 'udaan.analysis', error: e, stackTrace: s, level: 1000);
-      return {'error': 'Failed to start analysis: $e'};
-    }
-  }
+  Future<Map<String, dynamic>> analyzeVideo(String videoPath) async {
+    final List<Pose> poses = [];
+    final VideoPlayerController videoPlayerController = VideoPlayerController.file(File(videoPath));
+    await videoPlayerController.initialize();
 
-  Future<Map<String, dynamic>> _analyzeVideo(XFile videoFile) async {
-    final tempDir = await getTemporaryDirectory();
-    final allPoses = <Pose>[];
-    const int frameCount = 30;
-    final List<String> framePaths = [];
+    final Directory tempDir = await getTemporaryDirectory();
+    final String tempPath = tempDir.path;
 
-    try {
-      developer.log('Isolate: Generating thumbnails.', name: 'udaan.analysis');
-      for (int i = 0; i < frameCount; i++) {
-        final String? filePath = await VideoThumbnail.thumbnailFile(
-          video: videoFile.path,
-          thumbnailPath: tempDir.path,
-          imageFormat: ImageFormat.PNG,
-          timeMs: (i * 1000).toInt(),
-          quality: 100,
-        );
+    final int frameCount = (videoPlayerController.value.duration.inMilliseconds / 40).round();
 
-        if (filePath != null) {
-          framePaths.add(filePath);
-          final inputImage = InputImage.fromFilePath(filePath);
-          developer.log('Isolate: Processing frame ${i + 1}/$frameCount.', name: 'udaan.analysis');
-          final poses = await _getPoses(inputImage);
-          if (poses.isNotEmpty) {
-            allPoses.add(poses.first);
-          }
-        } else {
-            developer.log('Isolate: Failed to generate thumbnail for frame $i.', name: 'udaan.analysis', level: 900);
+    double totalElbowAngle = 0;
+    double totalKneeAngle = 0;
+    double totalBackStraightness = 0;
+    int validFrames = 0;
+
+    for (int i = 0; i < frameCount; i++) {
+      final Duration time = Duration(milliseconds: i * 40);
+      await videoPlayerController.seekTo(time);
+      final Uint8List frame = await videoPlayerController.takePicture();
+      final String framePath = '$tempPath/frame_$i.png';
+      await File(framePath).writeAsBytes(frame);
+
+      final InputImage inputImage = InputImage.fromFilePath(framePath);
+      final List<Pose> detectedPoses = await _poseDetector.processImage(inputImage);
+      if (detectedPoses.isNotEmpty) {
+        final Pose pose = detectedPoses.first;
+        poses.add(pose);
+
+        final elbowAngle = _calculateElbowAngle(pose);
+        final kneeAngle = _calculateKneeAngle(pose);
+        final backStraightness = _calculateBackStraightness(pose);
+
+        if (elbowAngle != null && kneeAngle != null && backStraightness != null) {
+          totalElbowAngle += elbowAngle;
+          totalKneeAngle += kneeAngle;
+          totalBackStraightness += backStraightness;
+          validFrames++;
         }
       }
-      developer.log('Isolate: Finished generating thumbnails and detecting poses.', name: 'udaan.analysis');
-
-      if (allPoses.isNotEmpty) {
-        developer.log('Isolate: Calculating metrics.', name: 'udaan.analysis');
-        final analysis = _calculateMetrics(allPoses);
-        developer.log('Isolate: Calculating score.', name: 'udaan.analysis');
-        final score = _calculateScore(analysis);
-        developer.log('Isolate: Generating feedback.', name: 'udaan.analysis');
-        final feedback = _getFeedback(analysis, score);
-        return {'score': score, 'feedback': feedback};
-      } else {
-        developer.log('Isolate: No poses detected in the video.', name: 'udaan.analysis', level: 900);
-        return {'error': 'No poses were detected in the selected video. Please try another video.'};
-      }
-    } catch (e, s) {
-      developer.log('Isolate: Error during video analysis', name: 'udaan.analysis', error: e, stackTrace: s, level: 1000);
-      return {'error': 'An unexpected error occurred during analysis: $e'};
-    } finally {
-      developer.log('Isolate: Cleaning up temporary frame files.', name: 'udaan.analysis');
-      for (final path in framePaths) {
-        try {
-            final file = File(path);
-            if (await file.exists()) {
-            await file.delete();
-            }
-        } catch (e) {
-            developer.log('Isolate: Failed to delete temp file $path', name: 'udaan.analysis', error: e, level: 900);
-        }
-      }
-      developer.log('Isolate: Cleanup complete.', name: 'udaan.analysis');
     }
-  }
 
-  Future<List<Pose>> _getPoses(InputImage inputImage) async {
-    try {
-        return await _poseDetector.processImage(inputImage);
-    } catch (e, s) {
-        developer.log('Isolate: Error in _getPoses', name: 'udaan.analysis', error: e, stackTrace: s, level: 1000);
-        throw Exception('Failed to process image for pose detection: $e');
-    }
-  }
+    await videoPlayerController.dispose();
+    await _poseDetector.close();
 
-  Map<String, dynamic> _calculateMetrics(List<Pose> poses) {
-    final elbowAngles = poses
-        .map((pose) => _calculateElbowAngle(pose))
-        .where((angle) => angle != null)
-        .cast<double>()
-        .toList();
-    final averageElbowAngle =
-        elbowAngles.isNotEmpty ? elbowAngles.reduce((a, b) => a + b) / elbowAngles.length : null;
+    final double avgElbowAngle = validFrames > 0 ? totalElbowAngle / validFrames : 0;
+    final double avgKneeAngle = validFrames > 0 ? totalKneeAngle / validFrames : 0;
+    final double avgBackStraightness = validFrames > 0 ? totalBackStraightness / validFrames : 0;
 
-    final kneeAngles = poses
-        .map((pose) => _calculateKneeAngle(pose))
-        .where((angle) => angle != null)
-        .cast<double>()
-        .toList();
-    final averageKneeAngle =
-        kneeAngles.isNotEmpty ? kneeAngles.reduce((a, b) => a + b) / kneeAngles.length : null;
-
-    final backStraightness = poses
-        .map((pose) => _isBackStraight(pose))
-        .where((isStraight) => isStraight != null)
-        .cast<bool>()
-        .toList();
-    final averageBackStraightness = backStraightness.isNotEmpty
-        ? backStraightness.where((e) => e).length / backStraightness.length
-        : null;
+    final String feedback = _generateFeedback(avgElbowAngle, avgKneeAngle, avgBackStraightness);
+    final int score = _calculateScore(avgElbowAngle, avgKneeAngle, avgBackStraightness);
 
     return {
-      'averageElbowAngle': averageElbowAngle,
-      'averageKneeAngle': averageKneeAngle,
-      'averageBackStraightness': averageBackStraightness,
+      'score': score,
+      'feedback': feedback,
+      'poses': poses,
     };
   }
 
-  double _calculateScore(Map<String, dynamic> analysis) {
-    final averageElbowAngle = analysis['averageElbowAngle'] ?? 0.0;
-    final averageKneeAngle = analysis['averageKneeAngle'] ?? 0.0;
-    final averageBackStraightness = analysis['averageBackStraightness'] ?? 0.0;
-
-    final elbowScore = (averageElbowAngle / 180).clamp(0.0, 1.0);
-    final kneeScore = (averageKneeAngle / 180).clamp(0.0, 1.0);
-    final backScore = averageBackStraightness.clamp(0.0, 1.0);
-
-    final baseScore = (elbowScore * 0.4 + kneeScore * 0.3 + backScore * 0.3) * 100;
-
-    final randomFactor = _random.nextDouble() * 5 - 2.5; // -2.5 to 2.5
-    final finalScore = (baseScore + randomFactor).clamp(0.0, 100.0);
-
-    return finalScore;
-  }
-
-  String _getFeedback(Map<String, dynamic> analysis, double score) {
-    final averageElbowAngle = analysis['averageElbowAngle'] ?? 180.0;
-    final averageKneeAngle = analysis['averageKneeAngle'] ?? 180.0;
-    final averageBackStraightness = analysis['averageBackStraightness'] ?? 1.0;
-
-    String specificFeedback = "";
-
-    if (averageElbowAngle <= 100) {
-      specificFeedback += "Keep your elbow up! A higher elbow will help you get more power and control.\n";
-    }
-
-    if (averageKneeAngle <= 120) {
-      specificFeedback += "Bend your knees more! A good knee bend is crucial for balance and power.\n";
-    }
-
-    if (averageBackStraightness <= 0.8) {
-      specificFeedback += "Try to keep your back straighter. A straight back will help you rotate more effectively and prevent injuries.";
-    }
-
-    final compliment = ComplimentService.getCompliment(score);
-
-    if (specificFeedback.isEmpty) {
-      return compliment;
-    } else {
-      return "$compliment\n\n$specificFeedback";
-    }
-  }
-
-  double? _calculateAngle(PoseLandmark? p1, PoseLandmark? p2, PoseLandmark? p3) {
-    if (p1 == null || p2 == null || p3 == null) return null;
-    final dx1 = p1.x - p2.x;
-    final dy1 = p1.y - p2.y;
-    final dx2 = p3.x - p2.x;
-    final dy2 = p3.y - p2.y;
-    final angle = atan2(dy1, dx1) - atan2(dy2, dx2);
-    return (angle * 180 / pi).abs();
-  }
-
   double? _calculateElbowAngle(Pose pose) {
-    final leftShoulder = pose.landmarks[PoseLandmarkType.leftShoulder];
-    final leftElbow = pose.landmarks[PoseLandmarkType.leftElbow];
-    final leftWrist = pose.landmarks[PoseLandmarkType.leftWrist];
-
-    return _calculateAngle(leftShoulder, leftElbow, leftWrist);
+    final landmark1 = pose.landmarks[PoseLandmarkType.leftShoulder]!;
+    final landmark2 = pose.landmarks[PoseLandmarkType.leftElbow]!;
+    final landmark3 = pose.landmarks[PoseLandmarkType.leftWrist]!;
+    return _getAngle(landmark1, landmark2, landmark3);
   }
 
   double? _calculateKneeAngle(Pose pose) {
-    final leftHip = pose.landmarks[PoseLandmarkType.leftHip];
-    final leftKnee = pose.landmarks[PoseLandmarkType.leftKnee];
-    final leftAnkle = pose.landmarks[PoseLandmarkType.leftAnkle];
-
-    return _calculateAngle(leftHip, leftKnee, leftAnkle);
+    final landmark1 = pose.landmarks[PoseLandmarkType.leftHip]!;
+    final landmark2 = pose.landmarks[PoseLandmarkType.leftKnee]!;
+    final landmark3 = pose.landmarks[PoseLandmarkType.leftAnkle]!;
+    return _getAngle(landmark1, landmark2, landmark3);
   }
 
-  bool? _isBackStraight(Pose pose) {
-    final leftShoulder = pose.landmarks[PoseLandmarkType.leftShoulder];
-    final leftHip = pose.landmarks[PoseLandmarkType.leftHip];
+  double? _calculateBackStraightness(Pose pose) {
+    final landmark1 = pose.landmarks[PoseLandmarkType.leftShoulder]!;
+    final landmark2 = pose.landmarks[PoseLandmarkType.leftHip]!;
+    final landmark3 = pose.landmarks[PoseLandmarkType.leftAnkle]!;
+    return _getAngle(landmark1, landmark2, landmark3);
+  }
 
-    if (leftShoulder != null && leftHip != null) {
-      return (leftShoulder.x - leftHip.x).abs() < 30; // A simple check for vertical alignment
+  double _getAngle(PoseLandmark first, PoseLandmark mid, PoseLandmark last) {
+    final radians = atan2(last.y - mid.y, last.x - mid.x) - atan2(first.y - mid.y, first.x - mid.x);
+    double degrees = radians * 180 / pi;
+    if (degrees > 180.0) {
+      degrees = 360.0 - degrees;
     }
-    return null;
+    return degrees.abs();
   }
 
-  void dispose() {
-    _poseDetector.close();
+  String _generateFeedback(double elbow, double knee, double back) {
+    String feedback = '';
+    if (elbow >= 160) {
+      feedback += 'Excellent elbow extension!\n';
+    } else if (elbow >= 140) {
+      feedback += 'Good elbow extension. Aim for a bit more.\n';
+    } else {
+      feedback += 'Focus on extending your front elbow more.\n';
+    }
+
+    if (knee >= 140) {
+      feedback += 'Great knee bend!\n';
+    } else if (knee >= 120) {
+      feedback += 'Good knee bend. Try to bend a little more.\n';
+    } else {
+      feedback += 'Bend your front knee more for a stable base.\n';
+    }
+
+    if (back >= 170) {
+      feedback += 'Perfectly straight back!\n';
+    } else if (back >= 160) {
+      feedback += 'Good back posture. Keep it straight.\n';
+    } else {
+      feedback += 'Try to keep your back straighter.\n';
+    }
+
+    return feedback;
+  }
+
+  int _calculateScore(double elbow, double knee, double back) {
+    final double elbowScore = (elbow / 180) * 100;
+    final double kneeScore = (knee / 180) * 100;
+    final double backScore = (back / 180) * 100;
+
+    final double totalScore = (elbowScore + kneeScore + backScore) / 3;
+    return totalScore.clamp(0, 100).toInt();
   }
 }

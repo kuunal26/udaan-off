@@ -32,7 +32,10 @@ final GoRouter _router = GoRouter(
     GoRoute(
       path: '/analysis',
       builder: (BuildContext context, GoRouterState state) {
-        return const AnalysisScreen();
+        final String videoPath = state.extra as String;
+        return AnalysisScreen(
+          videoPath: videoPath,
+        );
       },
     ),
   ],
