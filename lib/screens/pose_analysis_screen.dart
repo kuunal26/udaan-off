@@ -63,50 +63,55 @@ class _PoseAnalysisScreenState extends State<PoseAnalysisScreen> {
         future: _initializeVideoPlayerFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.done) {
-            return Column(
-              children: [
-                AspectRatio(
-                  aspectRatio: _controller.value.aspectRatio,
-                  child: Stack(
-                    children: [
-                      VideoPlayer(_controller),
-                      ValueListenableBuilder<Pose?>(
-                        valueListenable: _currentPose,
-                        builder: (context, pose, child) {
-                          if (pose != null) {
-                            return CustomPaint(
-                              painter: PosePainter([pose], _controller.value.size, InputImageRotation.rotation0deg),
-                            );
-                          } else {
-                            return const SizedBox.shrink();
-                          }
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-                FutureBuilder<Map<String, dynamic>>(
-                  future: _analysisResult,
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.done) {
-                      final score = snapshot.data!['score'];
-                      final feedback = snapshot.data!['feedback'];
-                      return Padding(
-                        padding: const EdgeInsets.all(16.0),
-                        child: Column(
-                          children: [
-                            Text('Score: $score', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-                            const SizedBox(height: 16),
-                            Text(feedback, style: const TextStyle(fontSize: 18)),
-                          ],
+            return SingleChildScrollView(
+              child: Column(
+                children: [
+                  AspectRatio(
+                    aspectRatio: _controller.value.aspectRatio,
+                    child: Stack(
+                      children: [
+                        VideoPlayer(_controller),
+                        ValueListenableBuilder<Pose?>(
+                          valueListenable: _currentPose,
+                          builder: (context, pose, child) {
+                            if (pose != null) {
+                              return CustomPaint(
+                                painter: PosePainter([pose], _controller.value.size, InputImageRotation.rotation0deg),
+                              );
+                            } else {
+                              return const SizedBox.shrink();
+                            }
+                          },
                         ),
-                      );
-                    } else {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-                  },
-                ),
-              ],
+                      ],
+                    ),
+                  ),
+                  FutureBuilder<Map<String, dynamic>>(
+                    future: _analysisResult,
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.done) {
+                        if (snapshot.hasError) {
+                          return Center(child: Text('Error: ${snapshot.error}'));
+                        }
+                        final score = snapshot.data!['score'];
+                        final feedback = snapshot.data!['feedback'];
+                        return Padding(
+                          padding: const EdgeInsets.all(16.0),
+                          child: Column(
+                            children: [
+                              Text('Score: $score', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+                              const SizedBox(height: 16),
+                              Text(feedback, style: const TextStyle(fontSize: 18)),
+                            ],
+                          ),
+                        );
+                      } else {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                    },
+                  ),
+                ],
+              ),
             );
           } else {
             return const Center(child: CircularProgressIndicator());

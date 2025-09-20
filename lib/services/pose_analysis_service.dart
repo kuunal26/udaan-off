@@ -1,10 +1,10 @@
 import 'dart:io';
 import 'dart:math';
-import 'dart:typed_data';
 import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:vector_math/vector_math.dart';
 import 'package:video_player/video_player.dart';
+import 'package:video_thumbnail/video_thumbnail.dart';
 
 class PoseAnalysisService {
   final PoseDetector _poseDetector = PoseDetector(options: PoseDetectorOptions());
@@ -25,27 +25,32 @@ class PoseAnalysisService {
     int validFrames = 0;
 
     for (int i = 0; i < frameCount; i++) {
-      final Duration time = Duration(milliseconds: i * 40);
-      await videoPlayerController.seekTo(time);
-      final Uint8List frame = await videoPlayerController.takePicture();
-      final String framePath = '$tempPath/frame_$i.png';
-      await File(framePath).writeAsBytes(frame);
+      final int timeMs = i * 40;
+      final String? framePath = await VideoThumbnail.thumbnailFile(
+        video: videoPath,
+        thumbnailPath: tempPath,
+        imageFormat: ImageFormat.PNG,
+        timeMs: timeMs,
+        quality: 100,
+      );
 
-      final InputImage inputImage = InputImage.fromFilePath(framePath);
-      final List<Pose> detectedPoses = await _poseDetector.processImage(inputImage);
-      if (detectedPoses.isNotEmpty) {
-        final Pose pose = detectedPoses.first;
-        poses.add(pose);
+      if (framePath != null) {
+        final InputImage inputImage = InputImage.fromFilePath(framePath);
+        final List<Pose> detectedPoses = await _poseDetector.processImage(inputImage);
+        if (detectedPoses.isNotEmpty) {
+          final Pose pose = detectedPoses.first;
+          poses.add(pose);
 
-        final elbowAngle = _calculateElbowAngle(pose);
-        final kneeAngle = _calculateKneeAngle(pose);
-        final backStraightness = _calculateBackStraightness(pose);
+          final elbowAngle = _calculateElbowAngle(pose);
+          final kneeAngle = _calculateKneeAngle(pose);
+          final backStraightness = _calculateBackStraightness(pose);
 
-        if (elbowAngle != null && kneeAngle != null && backStraightness != null) {
-          totalElbowAngle += elbowAngle;
-          totalKneeAngle += kneeAngle;
-          totalBackStraightness += backStraightness;
-          validFrames++;
+          if (elbowAngle != null && kneeAngle != null && backStraightness != null) {
+            totalElbowAngle += elbowAngle;
+            totalKneeAngle += kneeAngle;
+            totalBackStraightness += backStraightness;
+            validFrames++;
+          }
         }
       }
     }

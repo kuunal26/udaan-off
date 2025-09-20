@@ -12,18 +12,18 @@ class PosePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final Paint paint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 4.0
-      ..color = Colors.greenAccent;
+      ..strokeWidth = 8.0 // Increased stroke width for better visibility
+      ..color = Colors.redAccent; // Changed to a more vibrant red
 
     final Paint leftPaint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.0
-      ..color = Colors.yellow;
+      ..strokeWidth = 6.0 // Increased stroke width
+      ..color = Colors.red.shade400;
 
     final Paint rightPaint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.0
-      ..color = Colors.blueAccent;
+      ..strokeWidth = 6.0 // Increased stroke width
+      ..color = Colors.red.shade700;
 
     final double scaleX = size.width / absoluteImageSize.width;
     final double scaleY = size.height / absoluteImageSize.height;
@@ -31,13 +31,23 @@ class PosePainter extends CustomPainter {
     for (final Pose pose in poses) {
       final Map<PoseLandmarkType, PoseLandmark> landmarks = pose.landmarks;
 
+      // Draw all landmarks
+      for (final landmark in landmarks.values) {
+        canvas.drawCircle(
+            Offset(landmark.x * scaleX, landmark.y * scaleY),
+            4, // Increased landmark size
+            paint);
+      }
+
       void paintLine(PoseLandmarkType type1, PoseLandmarkType type2, Paint paintType) {
-        final PoseLandmark joint1 = landmarks[type1]!;
-        final PoseLandmark joint2 = landmarks[type2]!;
-        canvas.drawLine(
-            Offset(joint1.x * scaleX, joint1.y * scaleY),
-            Offset(joint2.x * scaleX, joint2.y * scaleY),
-            paintType);
+        final PoseLandmark? joint1 = landmarks[type1];
+        final PoseLandmark? joint2 = landmarks[type2];
+        if (joint1 != null && joint2 != null) {
+          canvas.drawLine(
+              Offset(joint1.x * scaleX, joint1.y * scaleY),
+              Offset(joint2.x * scaleX, joint2.y * scaleY),
+              paintType);
+        }
       }
 
       //Draw arms
@@ -47,6 +57,8 @@ class PosePainter extends CustomPainter {
       paintLine(PoseLandmarkType.rightElbow, PoseLandmarkType.rightWrist, rightPaint);
 
       //Draw Body
+      paintLine(PoseLandmarkType.leftShoulder, PoseLandmarkType.rightShoulder, paint);
+      paintLine(PoseLandmarkType.leftHip, PoseLandmarkType.rightHip, paint);
       paintLine(PoseLandmarkType.leftShoulder, PoseLandmarkType.leftHip, paint);
       paintLine(PoseLandmarkType.rightShoulder, PoseLandmarkType.rightHip, paint);
 

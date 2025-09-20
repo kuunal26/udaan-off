@@ -1,8 +1,11 @@
+import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:udaan/screens/pose_analysis_screen.dart';
-import 'package:video_player/video_player.dart';
 
 class VideoGalleryScreen extends StatefulWidget {
   const VideoGalleryScreen({super.key});
@@ -12,19 +15,58 @@ class VideoGalleryScreen extends StatefulWidget {
 }
 
 class _VideoGalleryScreenState extends State<VideoGalleryScreen> {
-  late Future<List<File>> _videos;
+  final List<String> _assetVideos = [];
 
   @override
   void initState() {
     super.initState();
-    _videos = _loadVideos();
+    _loadVideos();
   }
 
-  Future<List<File>> _loadVideos() async {
-    final directory = await getExternalStorageDirectory();
-    final downloadDir = Directory('${directory!.path}/Download');
-    final files = await downloadDir.list().toList();
-    return files.whereType<File>().where((file) => file.path.endsWith('.mp4')).toList();
+  Future<void> _loadVideos() async {
+    final manifestContent =
+        await DefaultAssetBundle.of(context).loadString('AssetManifest.json');
+    final Map<String, dynamic> manifestMap = json.decode(manifestContent);
+    final videoPaths = manifestMap.keys
+        .where((String key) => key.startsWith('assets/videos/'))
+        .toList();
+
+    if (mounted) {
+      setState(() {
+        _assetVideos.clear();
+        _assetVideos.addAll(videoPaths);
+      });
+    }
+  }
+
+  Future<void> _analyzeAssetVideo(String assetPath) async {
+    try {
+      final ByteData data = await rootBundle.load(assetPath);
+      final Directory tempDir = await getTemporaryDirectory();
+      final String tempPath = tempDir.path;
+      final String fileName = path.basename(assetPath);
+      final File tempFile = File('$tempPath/$fileName');
+
+      await tempFile.writeAsBytes(data.buffer.asUint8List(), flush: true);
+
+      if (mounted) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => PoseAnalysisScreen(
+              videoPath: tempFile.path,
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      print('Error loading asset video: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error loading video: $e')),
+        );
+      }
+    }
   }
 
   @override
@@ -33,86 +75,55 @@ class _VideoGalleryScreenState extends State<VideoGalleryScreen> {
       appBar: AppBar(
         title: const Text('Video Gallery'),
       ),
-      body: FutureBuilder<List<File>>(
-        future: _videos,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.done) {
-            if (snapshot.hasError) {
-              return Center(child: Text('Error: ${snapshot.error}'));
-            }
-            final videos = snapshot.data!;
-            return GridView.builder(
+      body: _assetVideos.isEmpty
+          ? const Center(child: Text('No videos found in assets/videos.'))
+          : GridView.builder(
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
                 crossAxisSpacing: 4,
                 mainAxisSpacing: 4,
               ),
-              itemCount: videos.length,
+              itemCount: _assetVideos.length,
               itemBuilder: (context, index) {
+                final videoAssetPath = _assetVideos[index];
+                final videoName = path.basename(videoAssetPath);
+
                 return GestureDetector(
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => PoseAnalysisScreen(
-                          videoPath: videos[index].path,
+                  onTap: () => _analyzeAssetVideo(videoAssetPath),
+                  child: Card(
+                    clipBehavior: Clip.antiAlias,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Container(color: Colors.grey[800]),
+                        const Center(
+                          child: Icon(
+                            Icons.play_circle_outline,
+                            color: Colors.white,
+                            size: 50.0,
+                          ),
                         ),
-                      ),
-                    );
-                  },
-                  child: VideoThumbnail(videoPath: videos[index].path),
+                        Positioned(
+                          bottom: 0,
+                          left: 0,
+                          right: 0,
+                          child: Container(
+                            color: Colors.black.withOpacity(0.6),
+                            padding: const EdgeInsets.all(8.0),
+                            child: Text(
+                              videoName,
+                              style: const TextStyle(color: Colors.white),
+                              textAlign: TextAlign.center,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 );
               },
-            );
-          } else {
-            return const Center(child: CircularProgressIndicator());
-          }
-        },
-      ),
-    );
-  }
-}
-
-class VideoThumbnail extends StatefulWidget {
-  final String videoPath;
-
-  const VideoThumbnail({super.key, required this.videoPath});
-
-  @override
-  State<VideoThumbnail> createState() => _VideoThumbnailState();
-}
-
-class _VideoThumbnailState extends State<VideoThumbnail> {
-  late VideoPlayerController _controller;
-  late Future<void> _initializeVideoPlayerFuture;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = VideoPlayerController.file(File(widget.videoPath));
-    _initializeVideoPlayerFuture = _controller.initialize();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return FutureBuilder(
-      future: _initializeVideoPlayerFuture,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.done) {
-          return AspectRatio(
-            aspectRatio: _controller.value.aspectRatio,
-            child: VideoPlayer(_controller),
-          );
-        } else {
-          return const Center(child: CircularProgressIndicator());
-        }
-      },
+            ),
     );
   }
 }
