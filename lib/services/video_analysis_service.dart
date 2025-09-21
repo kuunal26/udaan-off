@@ -156,22 +156,29 @@ class VideoAnalysisService {
     final tempDir = await getTemporaryDirectory();
     final videoPlayerController = VideoPlayerController.file(File(videoPath));
     await videoPlayerController.initialize();
-    final int frameRate = videoPlayerController.value.frameRate.round();
-    final int totalFrames = (videoPlayerController.value.duration.inMilliseconds / (1000 / frameRate)).round();
 
-    for (int i = 0; i < totalFrames; i++) {
+    const int fpsForAnalysis = 30; // Analyze 30 frames per second
+    final int videoDurationMs = videoPlayerController.value.duration.inMilliseconds;
+    final int totalFramesToProcess = (videoDurationMs * fpsForAnalysis / 1000).round();
+    final double intervalMs = 1000 / fpsForAnalysis;
+
+
+    for (int i = 0; i < totalFramesToProcess; i++) {
+      final int timeMs = (i * intervalMs).round();
       final String? thumbnailPath = await VideoThumbnail.thumbnailFile(
         video: videoPath,
         thumbnailPath: tempDir.path,
         imageFormat: ImageFormat.JPEG,
-        timeMs: (i * (1000 / frameRate)).round(),
+        timeMs: timeMs,
         quality: 75,
       );
 
       if (thumbnailPath != null) {
         final inputImage = InputImage.fromFilePath(thumbnailPath);
         final List<Pose> detectedPoses = await _poseDetectionService.processImage(inputImage);
-        poses.addAll(detectedPoses);
+        if (detectedPoses.isNotEmpty) {
+            poses.add(detectedPoses.first); // Add the first detected pose
+        }
         await File(thumbnailPath).delete();
       }
     }
