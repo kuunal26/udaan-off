@@ -43,7 +43,7 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const Color primarySeedColor = Colors.deepPurple;
+    const MaterialColor primarySeedColor = Colors.deepPurple;
 
     // Define a common TextTheme
     final TextTheme appTextTheme = TextTheme(

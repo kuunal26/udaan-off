@@ -1,5 +1,8 @@
 import 'dart:io';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
 import 'package:udaan/widgets/score_ring.dart';
 import 'package:udaan/services/video_analysis_service.dart';
@@ -21,6 +24,7 @@ class _PoseAnalysisScreenState extends State<PoseAnalysisScreen> {
   late Future<Map<String, dynamic>> _analysisResult;
   final VideoAnalysisService _videoAnalysisService = VideoAnalysisService();
   final ValueNotifier<Pose?> _currentPose = ValueNotifier(null);
+  final DatabaseReference _databaseRef = FirebaseDatabase.instance.ref();
 
   @override
   void initState() {
@@ -57,30 +61,62 @@ class _PoseAnalysisScreenState extends State<PoseAnalysisScreen> {
     super.dispose();
   }
 
+  Future<void> _saveAnalysisResult(Map<String, dynamic> result) async {
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        await _databaseRef.child('users/${user.uid}/analysis').push().set({
+          'videoPath': widget.videoPath,
+          'score': result['score'],
+          'feedback': result['feedback'],
+          'timestamp': ServerValue.timestamp,
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Analysis saved successfully!')),
+        );
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to save analysis: $e')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Pose Analysis'),
-        elevation: 0,
-        backgroundColor: Colors.transparent,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.done),
+            onPressed: () async {
+              final result = await _analysisResult;
+              await _saveAnalysisResult(result);
+              if(mounted){
+                context.go('/dashboard');
+              }
+            },
+            tooltip: 'Save and Exit',
+          ),
+        ],
       ),
       body: FutureBuilder(
         future: _initializeVideoPlayerFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.done) {
-            return Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Text(
-                    'Your pose is being analyzed in real-time. The skeleton overlay shows the detected pose, and your score is updated based on how well you match the ideal form.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+            return SingleChildScrollView(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Text(
+                      'Your pose is being analyzed in real-time. The skeleton overlay shows the detected pose, and your score is updated based on how well you match the ideal form.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+                    ),
                   ),
-                ),
-                Expanded(
-                  child: AspectRatio(
+                  AspectRatio(
                     aspectRatio: _controller.value.aspectRatio,
                     child: Stack(
                       alignment: Alignment.center,
@@ -101,47 +137,47 @@ class _PoseAnalysisScreenState extends State<PoseAnalysisScreen> {
                       ],
                     ),
                   ),
-                ),
-                FutureBuilder<Map<String, dynamic>>(
-                  future: _analysisResult,
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.done) {
-                      if (snapshot.hasError) {
-                        return Center(child: Text('Error: ${snapshot.error}'));
-                      }
-                      final score = snapshot.data!['score'] as int;
-                      final feedback = snapshot.data!['feedback'] as String;
-                      return Padding(
-                        padding: const EdgeInsets.all(24.0),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: [
-                            ScoreRing(score: score.toDouble()),
-                            Expanded(
-                              child: Padding(
-                                padding: const EdgeInsets.only(left: 24.0),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text('Feedback', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                                    const SizedBox(height: 8),
-                                    Text(feedback, style: const TextStyle(fontSize: 16)),
-                                  ],
+                  FutureBuilder<Map<String, dynamic>>(
+                    future: _analysisResult,
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.done) {
+                        if (snapshot.hasError) {
+                          return Center(child: Text('Error: ${snapshot.error}'));
+                        }
+                        final score = snapshot.data!['score'] as int;
+                        final feedback = snapshot.data!['feedback'] as String;
+                        return Padding(
+                          padding: const EdgeInsets.all(24.0),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                            children: [
+                              ScoreRing(score: score.toDouble()),
+                              Expanded(
+                                child: Padding(
+                                  padding: const EdgeInsets.only(left: 24.0),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      const Text('Feedback', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                                      const SizedBox(height: 8),
+                                      Text(feedback, style: const TextStyle(fontSize: 16)),
+                                    ],
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                      );
-                    } else {
-                      return const Padding(
-                        padding: EdgeInsets.all(24.0),
-                        child: Center(child: CircularProgressIndicator()),
-                      );
-                    }
-                  },
-                ),
-              ],
+                            ],
+                          ),
+                        );
+                      } else {
+                        return const Padding(
+                          padding: EdgeInsets.all(24.0),
+                          child: Center(child: CircularProgressIndicator()),
+                        );
+                      }
+                    },
+                  ),
+                ],
+              ),
             );
           } else {
             return const Center(child: CircularProgressIndicator());
