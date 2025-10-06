@@ -1,4 +1,6 @@
+
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:video_player/video_player.dart';
 import 'dart:io';
@@ -64,6 +66,10 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
         title: Text('Analysis', style: GoogleFonts.oswald()),
         backgroundColor: Colors.transparent,
         elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => context.go('/dashboard'),
+        ),
       ),
       backgroundColor: const Color(0xFF121212),
       body: _isAnalyzing
@@ -115,7 +121,7 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          ScoreRing(score: (_analysis!['score'] as int).toDouble(), size: 120),
+          ScoreRing(score: (_analysis!['score'] as int).toDouble()),
         ],
       ),
     );

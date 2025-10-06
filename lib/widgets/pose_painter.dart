@@ -12,18 +12,18 @@ class PosePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final Paint paint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 8.0 // Increased stroke width for better visibility
-      ..color = Colors.redAccent; // Changed to a more vibrant red
+      ..strokeWidth = 4.0
+      ..color = Colors.indigo;
 
     final Paint leftPaint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 6.0 // Increased stroke width
-      ..color = Colors.red.shade400;
+      ..strokeWidth = 3.0
+      ..color = Colors.green;
 
     final Paint rightPaint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 6.0 // Increased stroke width
-      ..color = Colors.red.shade700;
+      ..strokeWidth = 3.0
+      ..color = Colors.red;
 
     final double scaleX = size.width / absoluteImageSize.width;
     final double scaleY = size.height / absoluteImageSize.height;
@@ -35,7 +35,7 @@ class PosePainter extends CustomPainter {
       for (final landmark in landmarks.values) {
         canvas.drawCircle(
             Offset(landmark.x * scaleX, landmark.y * scaleY),
-            4, // Increased landmark size
+            5,
             paint);
       }
 

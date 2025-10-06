@@ -55,7 +55,6 @@ class PoseAnalysisService {
     }
 
     await videoPlayerController.dispose();
-    await _poseDetector.close();
 
     final double avgElbowAngle = validFrames > 0 ? totalElbowAngle / validFrames : 0;
     final double avgKneeAngle = validFrames > 0 ? totalKneeAngle / validFrames : 0;
@@ -103,39 +102,59 @@ class PoseAnalysisService {
 
   String _generateFeedback(double elbow, double knee, double back) {
     String feedback = '';
-    if (elbow >= 160) {
-      feedback += 'Excellent elbow extension!\n';
-    } else if (elbow >= 140) {
-      feedback += 'Good elbow extension. Aim for a bit more.\n';
+    if (elbow >= 170) {
+      feedback += 'Excellent elbow extension! Perfect form.\n';
+    } else if (elbow >= 150) {
+      feedback += 'Good elbow extension. Aim for a bit straighter.\n';
     } else {
-      feedback += 'Focus on extending your front elbow more.\n';
+      feedback += 'Focus on extending your front elbow more for better form.\n';
     }
 
-    if (knee >= 140) {
+    if (knee >= 160) {
       feedback += 'Great knee bend!\n';
-    } else if (knee >= 120) {
-      feedback += 'Good knee bend. Try to bend a little more.\n';
+    } else if (knee >= 130) {
+      feedback += 'Good knee bend. Try to get a little lower.\n';
     } else {
-      feedback += 'Bend your front knee more for a stable base.\n';
+      feedback += 'Bend your front knee more to stabilize your stance.\n';
     }
 
-    if (back >= 170) {
-      feedback += 'Perfectly straight back!\n';
-    } else if (back >= 160) {
+    if (back >= 175) {
+      feedback += 'Perfectly straight back! Great posture!\n';
+    } else if (back >= 165) {
       feedback += 'Good back posture. Keep it straight.\n';
     } else {
-      feedback += 'Try to keep your back straighter.\n';
+      feedback += 'Try to keep your back straighter to avoid injury.\n';
     }
 
     return feedback;
   }
 
-  int _calculateScore(double elbow, double knee, double back) {
-    final double elbowScore = (elbow / 180) * 100;
-    final double kneeScore = (knee / 180) * 100;
-    final double backScore = (back / 180) * 100;
+  double _scoreAngle(double angle, double optimalAngle, double maxDeviation) {
+    final double deviation = (angle - optimalAngle).abs();
+    if (deviation > maxDeviation) {
+      return 0;
+    }
+    return 100 * (1 - (deviation / maxDeviation));
+  }
 
-    final double totalScore = (elbowScore + kneeScore + backScore) / 3;
+  int _calculateScore(double elbow, double knee, double back) {
+    // Optimal angles for a hypothetical pose (e.g., a lunge)
+    const double optimalElbow = 175.0;
+    const double optimalKnee = 150.0;
+    const double optimalBack = 170.0;
+
+    // Calculate scores based on deviation from optimal angles
+    final double elbowScore = _scoreAngle(elbow, optimalElbow, 30);
+    final double kneeScore = _scoreAngle(knee, optimalKnee, 40);
+    final double backScore = _scoreAngle(back, optimalBack, 20);
+
+    // Weighted average for the total score
+    final double totalScore = (elbowScore * 0.4) + (kneeScore * 0.3) + (backScore * 0.3);
+
     return totalScore.clamp(0, 100).toInt();
+  }
+
+  void dispose() {
+    _poseDetector.close();
   }
 }

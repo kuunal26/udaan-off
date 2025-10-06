@@ -3,19 +3,30 @@ import 'package:flutter/material.dart';
 
 class ScoreRing extends StatelessWidget {
   final double score;
-  final double size;
 
-  const ScoreRing({required this.score, required this.size, super.key});
+  const ScoreRing({super.key, required this.score});
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      size: Size(size, size),
-      painter: _ScoreRingPainter(score),
-      child: Center(
-        child: Text(
-          score.toStringAsFixed(1),
-          style: Theme.of(context).textTheme.displayLarge?.copyWith(fontSize: size * 0.3),
+    final Color ringColor;
+    if (score >= 80) {
+      ringColor = Colors.greenAccent;
+    } else if (score >= 60) {
+      ringColor = Colors.orangeAccent;
+    } else {
+      ringColor = Colors.redAccent;
+    }
+
+    return SizedBox(
+      width: 120,
+      height: 120,
+      child: CustomPaint(
+        painter: _ScoreRingPainter(score, ringColor),
+        child: Center(
+          child: Text(
+            '${score.toInt()}',
+            style: const TextStyle(fontSize: 36, fontWeight: FontWeight.bold),
+          ),
         ),
       ),
     );
@@ -24,32 +35,36 @@ class ScoreRing extends StatelessWidget {
 
 class _ScoreRingPainter extends CustomPainter {
   final double score;
+  final Color ringColor;
 
-  _ScoreRingPainter(this.score);
+  _ScoreRingPainter(this.score, this.ringColor);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.width / 2;
-    const strokeWidth = 15.0;
-
-    // Background ring
-    final backgroundPaint = Paint()
-      ..color = Colors.grey.withAlpha(77) // Correct way to set opacity
+    final Paint backgroundPaint = Paint()
+      ..color = Colors.grey.shade300
       ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth;
-    canvas.drawCircle(center, radius, backgroundPaint);
+      ..strokeWidth = 12;
 
-    // Score ring
-    final scorePaint = Paint()
-      ..color = Color.lerp(Colors.red, Colors.green, score / 100)!
+    final Paint scorePaint = Paint()
+      ..color = ringColor
       ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
+      ..strokeWidth = 12
       ..strokeCap = StrokeCap.round;
 
-    const startAngle = -pi / 2;
-    final sweepAngle = 2 * pi * (score / 100);
-    canvas.drawArc(Rect.fromCircle(center: center, radius: radius), startAngle, sweepAngle, false, scorePaint);
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = min(size.width / 2, size.height / 2) - 6;
+
+    canvas.drawCircle(center, radius, backgroundPaint);
+
+    final double sweepAngle = 2 * pi * (score / 100);
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      -pi / 2, // Start at the top
+      sweepAngle,
+      false,
+      scorePaint,
+    );
   }
 
   @override

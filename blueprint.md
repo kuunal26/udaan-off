@@ -1,36 +1,33 @@
-# Udaan - Cricket AI Coach
+
+# Project Blueprint
 
 ## Overview
 
-Udaan is a mobile application that uses AI to analyze a user's cricket batting form and provide feedback. The user can upload a video of their batting, and the app will use pose detection to analyze their form, providing a score and detailed feedback without freezing the app.
+This document outlines the style, design, and features of the Flutter application. It serves as a single source of truth for the project's current state and future development.
 
-## Features
+## Style and Design
 
-*   **Video Upload:** Users can upload a video of their batting from their device's gallery.
-*   **Video Playback:** The uploaded video is played back to the user.
-*   **AI Analysis:** The app uses Firebase ML Kit's Pose Detection to analyze the user's form.
-*   **Non-Blocking Analysis:** The video analysis is performed in the background using a separate `Isolate`, ensuring the app's UI remains smooth and responsive even during intensive processing.
-*   **Frame-by-Frame Analysis:** The app extracts frames from the video and analyzes each frame to understand the user's motion.
-*   **Scoring and Feedback:** The user is provided with a comprehensive score and detailed feedback on their form based on multiple metrics, including elbow angle, knee angle, and back straightness.
-*   **Pose Visualization:** The detected pose is drawn on top of the video, and the user can scrub through the frames to see how their pose changes.
-*   **Detailed Feedback:** The app presents a detailed breakdown of the feedback, with each metric and its corresponding feedback displayed separately.
+- **Theme:** Material 3 design with a consistent color scheme and typography for both light and dark modes.
+- **Color Scheme:** Generated from a seed color (`Colors.deepPurple`) to ensure a harmonious and accessible palette.
+- **Typography:** Custom fonts from `google_fonts` (`Oswald`, `Roboto`, `Open Sans`) for a unique and readable text hierarchy.
+- **Layout:** Clean, spacious, and visually balanced layouts that are mobile-responsive.
+- **Theme Toggle:** A theme provider allows users to switch between light and dark themes.
 
-## Design
+## Implemented Features
 
-*   **Theme:** The app uses a dark theme with green accents to create a modern and sporty feel.
-*   **Font:** The app uses the Roboto font.
-*   **Layout:** The app has a simple, single-screen layout that is easy to navigate.
+- **Authentication:**
+    - User sign-in with Firebase Authentication (Email/Password).
+    - Automatic redirection based on authentication state (users are sent to the sign-in screen if not logged in, and to the dashboard if they are).
+- **Routing:**
+    - Declarative navigation implemented using the `go_router` package.
+    - Routes are defined for sign-in, dashboard, video gallery, and analysis screens.
+- **Video Analysis:**
+    - Users can upload a video from their gallery or select one from the app's gallery.
+    - The app analyzes the video using a pose detection model.
+    - It provides a score and feedback on the user's performance.
+- **Dashboard:**
+    - A central screen for users to access the app's features.
+- **Theming:**
+    - Centralized theme management in `main.dart`.
+    - Implemented a `ThemeProvider` to allow users to toggle between light and dark themes.
 
-## Current State
-
-The app's core functionality is complete. Following a major refactoring, the video analysis process has been moved from the main UI thread to a background `Isolate`. This crucial change has resolved previous issues with application freezes ("Application Not Responding" errors) and crashes, resulting in a significantly more stable and robust user experience. The app now correctly analyzes batting form, provides a score and feedback, and allows for visual inspection of the pose, all while maintaining a responsive interface. The user experience is further enhanced by a polished dark theme and the inclusion of the 'Udaan' brand logo.
-
-## Next Steps
-
-*   **User Accounts:** Allow users to create accounts to save their analysis history.
-*   **Drills and Recommendations:** Provide users with personalized drills and recommendations based on their analysis.
-*   **Social Sharing:** Allow users to share their analysis and progress with their friends and coaches.
-
-## Current Task: Detailed Feedback UI
-
-I have updated the `AnalysisScreen` to display the detailed feedback for each metric (elbow angle, knee angle, and back straightness) in a clear and organized manner. This helps the user to better understand their strengths and weaknesses and how to improve their form. The core analysis and feedback features are now complete.

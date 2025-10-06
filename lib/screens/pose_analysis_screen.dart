@@ -1,7 +1,7 @@
 import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
+import 'package:udaan/widgets/score_ring.dart';
 import 'package:udaan/services/video_analysis_service.dart';
 import 'package:udaan/widgets/pose_painter.dart';
 import 'package:video_player/video_player.dart';
@@ -26,7 +26,10 @@ class _PoseAnalysisScreenState extends State<PoseAnalysisScreen> {
   void initState() {
     super.initState();
     _controller = VideoPlayerController.file(File(widget.videoPath));
-    _initializeVideoPlayerFuture = _controller.initialize();
+    _initializeVideoPlayerFuture = _controller.initialize().then((_) {
+      _controller.play(); // Auto-play the video
+      setState(() {});
+    });
     _controller.setLooping(true);
     _analysisResult = _videoAnalysisService.analyzeVideo(widget.videoPath);
 
@@ -34,7 +37,8 @@ class _PoseAnalysisScreenState extends State<PoseAnalysisScreen> {
       final poses = result['poses'] as List<Pose>;
       _controller.addListener(() {
         final int currentMillisecond = _controller.value.position.inMilliseconds;
-        final int frameIndex = (currentMillisecond / (1000 / 30)).round(); // Assuming 30 fps
+        const int frameRate = 30; // Assuming 30 fps
+        final int frameIndex = (currentMillisecond / (1000 / frameRate)).floor();
 
         if (frameIndex >= 0 && frameIndex < poses.length) {
           _currentPose.value = poses[frameIndex];
@@ -58,17 +62,28 @@ class _PoseAnalysisScreenState extends State<PoseAnalysisScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Pose Analysis'),
+        elevation: 0,
+        backgroundColor: Colors.transparent,
       ),
       body: FutureBuilder(
         future: _initializeVideoPlayerFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.done) {
-            return SingleChildScrollView(
-              child: Column(
-                children: [
-                  AspectRatio(
+            return Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Text(
+                    'Your pose is being analyzed in real-time. The skeleton overlay shows the detected pose, and your score is updated based on how well you match the ideal form.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+                  ),
+                ),
+                Expanded(
+                  child: AspectRatio(
                     aspectRatio: _controller.value.aspectRatio,
                     child: Stack(
+                      alignment: Alignment.center,
                       children: [
                         VideoPlayer(_controller),
                         ValueListenableBuilder<Pose?>(
@@ -77,41 +92,56 @@ class _PoseAnalysisScreenState extends State<PoseAnalysisScreen> {
                             if (pose != null) {
                               return CustomPaint(
                                 painter: PosePainter([pose], _controller.value.size, InputImageRotation.rotation0deg),
+                                size: Size(_controller.value.size.width, _controller.value.size.height),
                               );
-                            } else {
-                              return const SizedBox.shrink();
                             }
+                            return const SizedBox.shrink();
                           },
                         ),
                       ],
                     ),
                   ),
-                  FutureBuilder<Map<String, dynamic>>(
-                    future: _analysisResult,
-                    builder: (context, snapshot) {
-                      if (snapshot.connectionState == ConnectionState.done) {
-                        if (snapshot.hasError) {
-                          return Center(child: Text('Error: ${snapshot.error}'));
-                        }
-                        final score = snapshot.data!['score'];
-                        final feedback = snapshot.data!['feedback'];
-                        return Padding(
-                          padding: const EdgeInsets.all(16.0),
-                          child: Column(
-                            children: [
-                              Text('Score: $score', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-                              const SizedBox(height: 16),
-                              Text(feedback, style: const TextStyle(fontSize: 18)),
-                            ],
-                          ),
-                        );
-                      } else {
-                        return const Center(child: CircularProgressIndicator());
+                ),
+                FutureBuilder<Map<String, dynamic>>(
+                  future: _analysisResult,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.done) {
+                      if (snapshot.hasError) {
+                        return Center(child: Text('Error: ${snapshot.error}'));
                       }
-                    },
-                  ),
-                ],
-              ),
+                      final score = snapshot.data!['score'] as int;
+                      final feedback = snapshot.data!['feedback'] as String;
+                      return Padding(
+                        padding: const EdgeInsets.all(24.0),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            ScoreRing(score: score.toDouble()),
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.only(left: 24.0),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text('Feedback', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                                    const SizedBox(height: 8),
+                                    Text(feedback, style: const TextStyle(fontSize: 16)),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    } else {
+                      return const Padding(
+                        padding: EdgeInsets.all(24.0),
+                        child: Center(child: CircularProgressIndicator()),
+                      );
+                    }
+                  },
+                ),
+              ],
             );
           } else {
             return const Center(child: CircularProgressIndicator());
