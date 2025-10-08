@@ -31,3 +31,9 @@ This document outlines the style, design, and features of the Flutter applicatio
     - Centralized theme management in `main.dart`.
     - Implemented a `ThemeProvider` to allow users to toggle between light and dark themes.
 
+## Disk Cleanup
+
+- Performed `flutter clean` to remove Flutter-specific build artifacts.
+- Removed `ios/Runner.xcodeproj/project.xcworkspace`, `ios/Runner.xcworkspace`, `macos/Runner.xcodeproj/project.xcworkspace`, `macos/Runner.xcworkspace`, and `build` directories.
+- Removed `android/.gradle` and `android/build` directories.
+- Removed `ios/build` directory.

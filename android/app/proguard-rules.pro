@@ -1,2 +1,3 @@
--keep class org.tensorflow.lite.gpu.GpuDelegateFactory$Options { *; }
--keep class org.tensorflow.lite.gpu.GpuDelegate { *; }
+-keep class org.tensorflow.lite.** { *; }
+-keep interface org.tensorflow.lite.** { *; }
+-dontwarn org.tensorflow.lite.**
