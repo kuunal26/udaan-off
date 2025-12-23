@@ -47,6 +47,11 @@ dev_dependencies:
     sdk: flutter
   flutter_launcher_icons: ^0.14.4
 
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/videos/udaanlogo.png"
+
 flutter:
   uses-material-design: true
   assets:

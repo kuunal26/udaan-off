@@ -94,7 +94,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Scaffold(
       backgroundColor: Colors.grey[100], 
       appBar: AppBar(
-        title: Text('Dashboard', style: GoogleFonts.roboto(fontWeight: FontWeight.bold)),
+        title: Image.asset(
+          'assets/videos/udaanlogo.png', // Path to your logo
+          height: 40,
+        ), 
         actions: [
           IconButton(
             icon: const Icon(Icons.logout),

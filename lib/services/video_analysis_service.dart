@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:math';
+import 'dart:developer' as developer; // Import dart:developer
 import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:udaan/services/pose_detection_service.dart';
@@ -10,31 +11,45 @@ class VideoAnalysisService {
   final PoseDetectionService _poseDetectionService = PoseDetectionService();
 
   Future<Map<String, dynamic>> analyzeVideo(String videoPath) async {
-    final List<Pose> poses = await _extractAndProcessFrames(videoPath);
-    final Map<String, double> averageAngles = _calculateAverageAngles(poses);
-    final int score = _calculateScore(averageAngles);
-    final String feedback = _getFeedback(averageAngles);
+    developer.log('Starting video analysis for: $videoPath', name: 'VideoAnalysisService');
+    try {
+      final List<Pose> poses = await _extractAndProcessFrames(videoPath);
+      developer.log('Extracted ${poses.length} poses.', name: 'VideoAnalysisService');
+      final Map<String, double> averageAngles = _calculateAverageAngles(poses);
+      developer.log('Calculated average angles: $averageAngles', name: 'VideoAnalysisService');
+      final int score = _calculateScore(averageAngles);
+      developer.log('Calculated score: $score', name: 'VideoAnalysisService');
+      final String feedback = _getFeedback(averageAngles);
+      developer.log('Generated feedback: $feedback', name: 'VideoAnalysisService');
 
-    return {
-      'score': score,
-      'feedback': feedback,
-      'poses': poses,
-    };
+      return {
+        'score': score,
+        'feedback': feedback,
+        'poses': poses,
+      };
+    } catch (e, s) {
+      developer.log('Error during video analysis: $e', name: 'VideoAnalysisService', error: e, stackTrace: s);
+      rethrow;
+    }
   }
 
   Future<List<Pose>> _extractAndProcessFrames(String videoPath) async {
+    developer.log('Extracting and processing frames for video: $videoPath', name: 'VideoAnalysisService');
     final List<Pose> poses = [];
     final tempDir = await getTemporaryDirectory();
     final videoPlayerController = VideoPlayerController.file(File(videoPath));
     await videoPlayerController.initialize();
+    developer.log('Video player initialized.', name: 'VideoAnalysisService');
 
     const int fpsForAnalysis = 10; // Analyze 10 frames per second
     final int videoDurationMs = videoPlayerController.value.duration.inMilliseconds;
     final int totalFramesToProcess = (videoDurationMs * fpsForAnalysis / 1000).round();
     final double intervalMs = 1000 / fpsForAnalysis;
+    developer.log('Video duration: ${videoDurationMs}ms, Total frames to process: $totalFramesToProcess, Interval: ${intervalMs}ms', name: 'VideoAnalysisService');
 
     for (int i = 0; i < totalFramesToProcess; i++) {
       final int timeMs = (i * intervalMs).round();
+      developer.log('Processing frame $i at ${timeMs}ms', name: 'VideoAnalysisService');
       final String? thumbnailPath = await VideoThumbnail.thumbnailFile(
         video: videoPath,
         thumbnailPath: tempDir.path,
@@ -44,20 +59,28 @@ class VideoAnalysisService {
       );
 
       if (thumbnailPath != null) {
+        developer.log('Thumbnail generated at: $thumbnailPath', name: 'VideoAnalysisService');
         final inputImage = InputImage.fromFilePath(thumbnailPath);
         final List<Pose> detectedPoses = await _poseDetectionService.processImage(inputImage);
         if (detectedPoses.isNotEmpty) {
           poses.add(detectedPoses.first);
+          developer.log('Pose detected for frame $i', name: 'VideoAnalysisService');
+        } else {
+          developer.log('No pose detected for frame $i', name: 'VideoAnalysisService', level: 800);
         }
         await File(thumbnailPath).delete();
+      } else {
+        developer.log('Failed to generate thumbnail for frame $i', name: 'VideoAnalysisService', level: 900);
       }
     }
 
     videoPlayerController.dispose();
+    developer.log('Finished extracting and processing frames.', name: 'VideoAnalysisService');
     return poses;
   }
 
   Map<String, double> _calculateAverageAngles(List<Pose> poses) {
+    developer.log('Calculating average angles...', name: 'VideoAnalysisService');
     double totalLeftElbowAngle = 0;
     double totalRightElbowAngle = 0;
     double totalLeftKneeAngle = 0;
@@ -84,7 +107,7 @@ class VideoAnalysisService {
         validFrames++;
       }
     }
-
+    developer.log('Finished calculating average angles for $validFrames valid frames.', name: 'VideoAnalysisService');
     return {
       'leftElbow': validFrames > 0 ? totalLeftElbowAngle / validFrames : 0,
       'rightElbow': validFrames > 0 ? totalRightElbowAngle / validFrames : 0,
@@ -112,6 +135,7 @@ class VideoAnalysisService {
   }
 
   int _calculateScore(Map<String, double> angles) {
+    developer.log('Calculating score...', name: 'VideoAnalysisService');
     // Example scoring logic, can be customized for specific exercises
     final double leftElbowScore = _scoreAngle(angles['leftElbow']!, 170, 20);
     final double rightElbowScore = _scoreAngle(angles['rightElbow']!, 170, 20);
@@ -119,6 +143,7 @@ class VideoAnalysisService {
     final double rightKneeScore = _scoreAngle(angles['rightKnee']!, 160, 30);
 
     final double totalScore = (leftElbowScore + rightElbowScore + leftKneeScore + rightKneeScore) / 4;
+    developer.log('Final score calculated: ${totalScore.clamp(0, 100).toInt()}', name: 'VideoAnalysisService');
     return totalScore.clamp(0, 100).toInt();
   }
 
@@ -131,6 +156,7 @@ class VideoAnalysisService {
   }
 
   String _getFeedback(Map<String, double> angles) {
+    developer.log('Generating feedback...', name: 'VideoAnalysisService');
     String feedback = "";
     if (angles['leftElbow']! < 150) feedback += "Extend your left arm more.\n";
     if (angles['rightElbow']! < 150) feedback += "Extend your right arm more.\n";
@@ -145,5 +171,6 @@ class VideoAnalysisService {
 
   void dispose() {
     _poseDetectionService.close();
+    developer.log('VideoAnalysisService disposed.', name: 'VideoAnalysisService');
   }
 }

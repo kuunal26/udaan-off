@@ -1,11 +1,9 @@
 
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:udaan/features/auth/presentation/screens/signin_screen.dart';
 import 'package:udaan/features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'package:udaan/screens/video_gallery_screen.dart';
-import 'package:udaan/screens/analysis_screen.dart';
 import 'package:udaan/screens/record_video_screen.dart';
 import 'package:udaan/screens/video_preview_screen.dart';
 import 'package:udaan/screens/pose_analysis_screen.dart';
@@ -35,15 +33,6 @@ GoRouter createRouter({FirebaseAuth? auth}) {
         builder: (context, state) {
           final String videoPath = state.extra as String;
           return VideoPreviewScreen(videoPath: videoPath);
-        },
-      ),
-      GoRoute(
-        path: '/analysis',
-        builder: (context, state) {
-          final String videoPath = state.extra as String;
-          return AnalysisScreen(
-            videoPath: videoPath,
-          );
         },
       ),
       GoRoute(

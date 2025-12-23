@@ -24,12 +24,12 @@ class _RecordVideoScreenState extends State<RecordVideoScreen> {
   Future<void> _initializeCamera() async {
     _cameras = await availableCameras();
     if (_cameras != null && _cameras!.isNotEmpty) {
-      // Use the front camera if available
-      final frontCamera = _cameras!.firstWhere(
-        (camera) => camera.lensDirection == CameraLensDirection.front,
-        orElse: () => _cameras![0], // Default to the first camera if no front camera
+      // Use the rear camera if available
+      final rearCamera = _cameras!.firstWhere(
+        (camera) => camera.lensDirection == CameraLensDirection.back,
+        orElse: () => _cameras![0], // Default to the first camera if no rear camera
       );
-      _controller = CameraController(frontCamera, ResolutionPreset.high);
+      _controller = CameraController(rearCamera, ResolutionPreset.high);
       await _controller!.initialize();
       setState(() {});
     }

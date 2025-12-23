@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
-import 'package:udaan/screens/pose_analysis_screen.dart';
+import 'package:go_router/go_router.dart'; // Import go_router
 
 class VideoGalleryScreen extends StatefulWidget {
   const VideoGalleryScreen({super.key});
@@ -50,14 +50,8 @@ class _VideoGalleryScreenState extends State<VideoGalleryScreen> {
       await tempFile.writeAsBytes(data.buffer.asUint8List(), flush: true);
 
       if (mounted) {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => PoseAnalysisScreen(
-              videoPath: tempFile.path,
-            ),
-          ),
-        );
+        // Use go_router for navigation
+        context.go('/pose-analysis', extra: tempFile.path);
       }
     } catch (e) {
       print('Error loading asset video: $e');
